@@ -53,23 +53,33 @@ window.CALC_CONFIG = {
   },
 
   defaults: {
-    currentAge: 55,
+    currentAge: 60,
     retirementAge: 67,
     planToAge: 95,
-    pretaxSavings: 200000,
-    rothSavings: 25000,
-    taxableSavings: 15000,
-    cashValueSavings: 10000,
-    annualContribution: 12000,
+    pretaxSavings: 1400000,
+    rothSavings: 60000,
+    taxableSavings: 80000,
+    cashValueSavings: 25000,
+    annualContribution: 22000,
     preReturnPct: 6,
     postReturnPct: 4.5,
-    desiredMonthlyIncome: 6000,
-    ssMonthly: 2200,
+    desiredMonthlyIncome: 10500,
+    ssMonthly: 2900,
     pensionMonthly: 0,
     inflationPct: 3,
     filingStatus: "single",
     annuityAllocationPct: 0,
   },
+
+  /**
+   * Strategy illustrations. These are sample assumptions, not recommendations.
+   * Conversion and whole-life funding use the tax rate only to estimate cash
+   * left after tax. They are not a tax calculation.
+   */
+  conversionTaxRate: 0.24,
+  wholeLifeTaxRate: 0.24,
+  wholeLifePretaxShare: 0.15,
+  sampleAnnuityAllocation: 0.4,
 
   /**
    * Calendar year used to estimate birth year from current age.

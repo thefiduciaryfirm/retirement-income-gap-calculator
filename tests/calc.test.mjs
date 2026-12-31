@@ -282,6 +282,130 @@ test("pre-tax withdrawals can create estimated IRMAA, and filing jointly can cha
   assert.ok(joint.baseline.irmaa.totalToday <= single.baseline.irmaa.totalToday);
 });
 
+test("a high pre-tax saver can still show IRMAA after brackets are inflated", function () {
+  var result = calc.project(
+    base({
+      currentAge: 60,
+      retirementAge: 67,
+      planToAge: 95,
+      currentSavings: undefined,
+      pretaxSavings: 1400000,
+      rothSavings: 60000,
+      taxableSavings: 80000,
+      cashValueSavings: 25000,
+      annualContribution: 22000,
+      preReturn: 0.06,
+      postReturn: 0.045,
+      desiredMonthlyIncome: 10500,
+      ssMonthly: 2900,
+      inflation: 0.03,
+      payoutRate: 0.066,
+      filingStatus: "single",
+    })
+  );
+  assert.equal(result.ok, true);
+  assert.ok(result.baseline.irmaa.totalToday > 1000);
+  assert.ok(result.baseline.irmaa.peakTier >= 1);
+  var rmdYear = result.baseline.yearly.find(function (row) { return row.age === 75; });
+  assert.ok(rmdYear.rmd > 0);
+});
+
+test("Roth conversions before the Medicare lookback reduce later pre-tax balances and include conversion tax", function () {
+  var shared = {
+    currentAge: 58,
+    retirementAge: 67,
+    planToAge: 90,
+    currentSavings: undefined,
+    pretaxSavings: 1400000,
+    rothSavings: 0,
+    taxableSavings: 100000,
+    cashValueSavings: 0,
+    annualContribution: 0,
+    preReturn: 0.05,
+    postReturn: 0.04,
+    desiredMonthlyIncome: 9000,
+    ssMonthly: 2800,
+    inflation: 0.03,
+    payoutRate: 0.066,
+  };
+  var result = calc.project(base(shared));
+  assert.equal(result.strategies.roth.conversionWindowOpen, true);
+  assert.ok(result.strategies.roth.conversionTotal > 0);
+  assert.ok(result.strategies.roth.conversionTaxTotal > 0);
+  assert.ok(result.strategies.roth.conversionTaxTotal < result.strategies.roth.conversionTotal);
+  var baseRmd = result.baseline.yearly.find(function (row) { return row.age === 75; }).rmd;
+  var rothRmd = result.strategies.roth.yearly.find(function (row) { return row.age === 75; }).rmd;
+  assert.ok(rothRmd < baseRmd);
+});
+
+test("Roth conversion illustration stops once the Medicare lookback window has passed", function () {
+  var result = calc.project(
+    base({
+      currentAge: 64,
+      retirementAge: 67,
+      planToAge: 80,
+      currentSavings: 800000,
+      desiredMonthlyIncome: 7000,
+      ssMonthly: 2500,
+      inflation: 0.02,
+    })
+  );
+  assert.equal(result.strategies.roth.conversionWindowOpen, false);
+  assert.equal(result.strategies.roth.conversionTotal, 0);
+});
+
+test("whole life funding adds cash value and policy loans are used before extra pre-tax withdrawals", function () {
+  var result = calc.project(
+    base({
+      currentAge: 60,
+      retirementAge: 67,
+      planToAge: 85,
+      currentSavings: undefined,
+      pretaxSavings: 900000,
+      rothSavings: 0,
+      taxableSavings: 70000,
+      cashValueSavings: 0,
+      annualContribution: 0,
+      preReturn: 0.04,
+      postReturn: 0.03,
+      desiredMonthlyIncome: 7000,
+      ssMonthly: 2400,
+      inflation: 0.02,
+      payoutRate: 0.066,
+    })
+  );
+  assert.ok(result.strategies.wholeLife.wholeLifeFunded > 0);
+  assert.ok(result.strategies.wholeLife.wholeLifeTaxTotal > 0);
+  var loanYear = result.strategies.wholeLife.yearly.find(function (row) { return row.cashValueLoan > 0; });
+  assert.ok(loanYear);
+  assert.ok(result.strategies.wholeLife.yearly[0].magi < result.baseline.yearly[0].magi || result.strategies.wholeLife.irmaa.totalToday !== result.baseline.irmaa.totalToday);
+});
+
+test("a non-qualified annuity illustration taxes only the earnings portion of payments", function () {
+  var result = calc.project(
+    base({
+      currentAge: 67,
+      retirementAge: 67,
+      planToAge: 87,
+      currentSavings: undefined,
+      pretaxSavings: 200000,
+      rothSavings: 0,
+      taxableSavings: 150000,
+      cashValueSavings: 0,
+      desiredMonthlyIncome: 4000,
+      ssMonthly: 1800,
+      inflation: 0,
+      postReturn: 0,
+      payoutRate: 0.06,
+    })
+  );
+  assert.ok(result.strategies.nonqualified.nonqualifiedPremium > 0);
+  assert.ok(result.strategies.nonqualified.nonqualifiedExclusionRatio > 0);
+  assert.ok(result.strategies.nonqualified.nonqualifiedExclusionRatio < 1);
+  assert.ok(result.strategies.nonqualified.yearly[0].nonqualified > 0);
+  assert.ok(result.strategies.nonqualified.yearly[0].magi < result.baseline.yearly[0].magi);
+});
+
 test("chart compares invested savings with and without the annuity allocation", function () {
   var result = calc.project(
     base({

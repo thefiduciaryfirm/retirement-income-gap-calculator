@@ -184,10 +184,14 @@
         illustrationYear: config.illustrationYear,
         medicareAge: config.medicareAge,
         irmaaLookbackYears: config.irmaaLookbackYears,
-        ssTaxableShare: config.ssTaxableShare,
-        taxableGainShare: config.taxableGainShare,
-        irmaa: config.irmaa,
-        uniformLifetime: config.uniformLifetime,
+      ssTaxableShare: config.ssTaxableShare,
+      taxableGainShare: config.taxableGainShare,
+      conversionTaxRate: config.conversionTaxRate,
+      wholeLifeTaxRate: config.wholeLifeTaxRate,
+      wholeLifePretaxShare: config.wholeLifePretaxShare,
+      sampleAnnuityAllocation: config.sampleAnnuityAllocation,
+      irmaa: config.irmaa,
+      uniformLifetime: config.uniformLifetime,
       },
     };
   }
@@ -392,61 +396,120 @@
     }
   }
 
-  function renderStrategies(result, focus) {
-    var shifted = result.shifted;
-    var converted = result.converted;
-    var annuity = result.scenario;
-    if (result.input.annuityAllocation > 0) {
-      $("strategy-annuity").textContent =
-        "A lifetime income annuity illustration could change uncovered income. With the slider at " +
-        Math.round(result.input.annuityAllocation * 100) +
-        "%, the estimated monthly gap is " +
-        formatMoney(annuity.monthlyGapToday) +
-        ", compared with " +
-        formatMoney(result.baseline.monthlyGapToday) +
-        " with no annuity illustration. This is not a quote.";
+  function signedMoney(delta) {
+    var amount = formatMoney(Math.abs(delta));
+    if (Math.abs(delta) < 0.5) return "about the same";
+    return (delta > 0 ? "about " + amount + " lower" : "about " + amount + " higher");
+  }
+
+  function strategyDifference(baseline, strategy) {
+    var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
+    var incomeDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
+    return (
+      "Compared with doing nothing, estimated IRMAA over retirement is " +
+      signedMoney(irmaaDelta) +
+      " (" +
+      formatMoney(strategy.irmaa.totalToday) +
+      " versus " +
+      formatMoney(baseline.irmaa.totalToday) +
+      "), and estimated uncovered retirement income is " +
+      signedMoney(incomeDelta) +
+      " (" +
+      formatMoney(strategy.totalShortfallToday) +
+      " versus " +
+      formatMoney(baseline.totalShortfallToday) +
+      ")."
+    );
+  }
+
+  function neitherHelps(baseline, strategy) {
+    return (
+      Math.abs(baseline.irmaa.totalToday - strategy.irmaa.totalToday) < 0.5 &&
+      Math.abs(baseline.totalShortfallToday - strategy.totalShortfallToday) < 0.5
+    );
+  }
+
+  function renderStrategies(result) {
+    var baseline = result.baseline;
+    var strategies = result.strategies;
+    var annuity = strategies.annuity;
+    var share = Math.round(strategies.sampleAnnuityAllocation * 100);
+
+    $("strategy-annuity").textContent =
+      "This illustration places " +
+      share +
+      "% of investable savings into a hypothetical lifetime income annuity. " +
+      strategyDifference(baseline, annuity) +
+      " Payments from pre-tax savings are illustrated as taxable. This is not a quote." +
+      (neitherHelps(baseline, annuity)
+        ? " For these numbers, this sample annuity illustration does not change estimated IRMAA or uncovered income."
+        : "");
+
+    var nq = strategies.nonqualified;
+    if (nq.nonqualifiedPremium > 0) {
+      $("strategy-nq").textContent =
+        "This illustration places taxable savings into a non-qualified annuity at retirement. " +
+        "Only the earnings portion of each payment is generally taxable. About " +
+        Math.round((1 - nq.nonqualifiedExclusionRatio) * 100) +
+        "% of the illustrated payment is that earnings portion, using an exclusion ratio. " +
+        strategyDifference(baseline, nq) +
+        " Tax rules and contract terms vary." +
+        (neitherHelps(baseline, nq)
+          ? " For these numbers, the exclusion-ratio illustration does not change estimated IRMAA or uncovered income."
+          : "");
     } else {
-      $("strategy-annuity").textContent =
-        "A lifetime income annuity could turn part of savings into income that continues for life. " +
-        "Move the slider below to see how the estimated gap and how long remaining savings last could change. This is not a quote.";
+      $("strategy-nq").textContent =
+        "A non-qualified annuity is bought with after-tax money, and only the earnings portion of payments is generally taxable. " +
+        "These numbers have no taxable savings to place in that illustration, so it does not change the estimated result.";
     }
 
-    var sample = result.sampleNonqualified || {};
-    if (sample.taxableAtRetirement > 0) {
-      $("strategy-nq").textContent =
-        "If taxable savings were used for a non-qualified annuity, only the earnings portion of each payment is generally taxable. " +
-        "Using the sample payout rate, about " +
-        Math.round((sample.taxableShare || 0) * 100) +
-        "% of an illustrated payment could be that earnings portion. " +
-        "That could mean less income counted toward MAGI than a fully taxable withdrawal of the same savings. Tax rules and contract terms vary.";
-    } else {
-      $("strategy-nq").textContent =
-        "A non-qualified annuity is bought with after-tax money. Only the earnings portion of each payment is generally taxable, using an exclusion ratio. " +
-        "Enter taxable savings above to see a sample earnings share. Tax rules and contract terms vary.";
+    var wholeLife = strategies.wholeLife;
+    var fundingYears = result.input.retirementAge - result.input.currentAge;
+    var wholeLifeLead =
+      "This illustration funds whole life with after-tax money before retirement, then uses policy loans for retirement income instead of extra pre-tax withdrawals. ";
+    if (fundingYears <= 0) {
+      wholeLifeLead =
+        "Retirement is already here, so this illustration uses existing cash value only. Policy loans are generally not counted as income while the policy stays in force and is not a modified endowment contract. ";
+    } else if (wholeLife.wholeLifeFunded <= 0 && result.input.cashValueSavings <= 0) {
+      wholeLifeLead =
+        "There is no cash value and no illustrated after-tax amount to fund a policy, so this strategy does not change the estimated result. ";
     }
-
-    var shiftSave = Math.max(0, focus.irmaa.totalToday - shifted.irmaa.totalToday);
     $("strategy-cv").textContent =
-      "Cash value accessed by policy loan is generally not counted as income while the policy stays in force and is not a modified endowment contract. " +
-      "An illustration that uses cash value and Roth savings before extra pre-tax withdrawals shows estimated IRMAA of about " +
-      formatMoney(shifted.irmaa.totalToday) +
-      " over retirement, compared with about " +
-      formatMoney(focus.irmaa.totalToday) +
-      ". The estimated difference is about " +
-      formatMoney(shiftSave) +
-      ". Loans reduce cash value and the death benefit, and can become taxable if the policy lapses.";
+      wholeLifeLead +
+      (wholeLife.wholeLifeFunded > 0
+        ? "About " + formatMoney(wholeLife.wholeLifeFunded) + " is illustrated as added to cash value, after an estimated funding tax of about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
+        : "") +
+      strategyDifference(baseline, wholeLife) +
+      " Loans reduce cash value and the death benefit, and can become taxable if the policy lapses." +
+      (neitherHelps(baseline, wholeLife)
+        ? " For these numbers, the policy-loan illustration does not lower estimated IRMAA or uncovered income."
+        : "");
 
-    var convertSave = Math.max(0, focus.irmaa.totalToday - converted.irmaa.totalToday);
-    $("strategy-roth").textContent =
-      "Roth conversions before the Medicare lookback years could reduce later required distributions. " +
-      "This illustration converts only enough pre-tax savings to stay near the first IRMAA threshold, and it does not subtract the tax paid on the conversion. " +
-      "Estimated IRMAA over retirement is about " +
-      formatMoney(converted.irmaa.totalToday) +
-      ", compared with about " +
-      formatMoney(focus.irmaa.totalToday) +
-      ". The estimated difference is about " +
-      formatMoney(convertSave) +
-      ".";
+    var roth = strategies.roth;
+    if (!roth.conversionWindowOpen || roth.conversionTotal <= 0) {
+      $("strategy-roth").textContent =
+        "Roth conversions are illustrated only in the years before the Medicare lookback, which starts two years before Medicare. " +
+        (result.input.currentAge >= 63
+          ? "At the current age entered, that conversion window has already passed, so this illustration does not change estimated IRMAA or uncovered income."
+          : "These numbers do not leave room for an illustrated conversion before that window, so the estimated result does not change.") +
+        " Conversion taxes are not a recommendation, and a tax professional should review any conversion.";
+    } else {
+      $("strategy-roth").textContent =
+        "This illustration spreads Roth conversions over the years before the Medicare lookback and keeps each conversion near the first IRMAA threshold. " +
+        "It assumes no wages in those years, so actual conversion room may be smaller. " +
+        "About " +
+        formatMoney(roth.conversionTotal) +
+        " is converted, with an estimated conversion tax of about " +
+        formatMoney(roth.conversionTaxTotal) +
+        " at " +
+        Math.round(result.input.rules.conversionTaxRate * 100) +
+        "%. " +
+        strategyDifference(baseline, roth) +
+        " A conversion can raise tax in the conversion year." +
+        (neitherHelps(baseline, roth)
+          ? " For these numbers, the conversion illustration does not lower estimated IRMAA or uncovered income."
+          : "");
+    }
   }
 
   function render(result) {
@@ -459,7 +522,7 @@
     results.hidden = false;
     showErrors([]);
     renderPain(focus, planToAge);
-    renderStrategies(result, focus);
+    renderStrategies(result);
 
     var keepBits = [];
     if (focus.totalShortfallToday > 0.5) {

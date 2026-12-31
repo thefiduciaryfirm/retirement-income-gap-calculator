@@ -17,6 +17,7 @@ Edit **`js/config.js`**. That one file holds:
 - Illustrative annuity payout rates by age
 - Medicare IRMAA year, brackets, and surcharge amounts
 - IRS Uniform Lifetime Table factors used for required distributions
+- Sample strategy assumptions, including conversion tax rate and the share of pre-tax savings illustrated as whole life funding
 
 When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
 
