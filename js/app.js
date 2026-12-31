@@ -51,14 +51,24 @@
   }
 
   function applyBrand() {
-    var name = config.agentName || "Heather";
-    $("brand-name").textContent = config.brandName || name;
-    $("brand-kicker").textContent = config.agentTitle || "Independent agent";
-    document.title = "Retirement Income Gap Calculator | " + name;
+    var name = config.agentName || "Heather Allred";
+    var brand = config.brandName || "The Fiduciary Firm";
+    document.title = "Retirement Income Gap Calculator | " + brand;
 
     var logo = $("brand-logo");
     if (config.logoUrl) logo.src = config.logoUrl;
-    logo.alt = name;
+    logo.alt = brand;
+
+    document.querySelectorAll(".js-agent-talk").forEach(function (el) {
+      el.textContent = "Talk with " + name;
+    });
+    document.querySelectorAll(".js-brand-name").forEach(function (el) {
+      el.textContent = brand;
+    });
+    document.querySelectorAll(".js-agent-title").forEach(function (el) {
+      el.textContent = config.agentTitle || "";
+      el.hidden = !config.agentTitle;
+    });
 
     $("cta-headline").textContent = config.ctaHeadline || "Let's close your gap";
     $("cta-support").textContent =

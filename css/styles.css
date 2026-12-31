@@ -82,20 +82,22 @@ img {
 }
 
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
   margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff;
 }
 
 .brand-logo {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
+  display: block;
+  width: 168px;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
 }
 
-.brand-kicker,
 .cta-kicker,
 .result-kicker {
   margin: 0;
@@ -103,16 +105,6 @@ img {
   text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 700;
-}
-
-.brand-kicker {
-  color: var(--gold-soft);
-}
-
-.brand-name {
-  margin: 0;
-  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
-  font-size: 1.2rem;
 }
 
 .hero h1,
@@ -502,6 +494,56 @@ td:first-child {
   color: var(--gold-soft);
 }
 
+.cta-person {
+  margin: 14px 0 0;
+}
+
+.cta-person p {
+  margin: 0;
+}
+
+.cta-person-name {
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 1.25rem;
+  color: #f8f4ec;
+}
+
+.cta-person-firm {
+  margin-top: 2px;
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+
+.cta-person-title {
+  margin-top: 2px;
+  color: #e7e0d4;
+  font-size: 0.92rem;
+}
+
+.keep-more .cta-person,
+.cta .cta-person {
+  margin-top: 0;
+}
+
+.keep-more .cta-person-name,
+.cta .cta-person-name {
+  color: #f8f4ec;
+}
+
+.keep-more .cta-person-firm,
+.cta .cta-person-firm {
+  color: var(--gold-soft);
+}
+
+.keep-more .cta-person-title,
+.cta .cta-person-title {
+  color: #e7e0d4;
+}
+
+.cta .cta-person {
+  margin-top: 14px;
+}
+
 .cta-actions {
   margin-top: 16px;
 }
@@ -708,7 +750,11 @@ td:first-child {
 
   .keep-more .cta-actions {
     grid-template-columns: 1fr;
-    min-width: 180px;
+    min-width: 240px;
+  }
+
+  .brand-logo {
+    width: 220px;
   }
 
   .grid.three {

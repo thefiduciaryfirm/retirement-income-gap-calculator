@@ -9,13 +9,13 @@
  *   publishes the next Medicare premium year.
  *
  * Placeholders to replace before sharing the calculator publicly:
- *   bookingUrl, logoUrl (optional), and any color you want to match.
+ *   bookingUrl, and any color you want to match.
  * Leave phone and phoneTel empty to hide the call button.
  */
 window.CALC_CONFIG = {
-  agentName: "Heather",
+  agentName: "Heather Allred",
   agentTitle: "Independent annuity and life insurance agent",
-  brandName: "Heather",
+  brandName: "The Fiduciary Firm",
 
   // Paste the full booking or contact URL, including https://
   // Example: "https://calendly.com/your-name/retirement-review"
@@ -27,9 +27,8 @@ window.CALC_CONFIG = {
   phone: "",
   phoneTel: "",
 
-  // Optional. Leave blank to use the built-in monogram.
-  // Use a full https URL, or a path relative to this site such as "assets/logo.svg".
-  logoUrl: "",
+  // Business logo. Use a full https URL, or a path relative to this site.
+  logoUrl: "assets/fiduciary-firm-logo.png",
 
   ctaHeadline: "Let's close your gap",
   ctaButton: "Book a call",
