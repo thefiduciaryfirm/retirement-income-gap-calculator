@@ -1,2 +1,87 @@
-# retirement-income-gap-calculator
-retirement-income-gap-calculator
+# Retirement Income Gap Calculator
+
+Embeddable, static calculator for Heather’s Wix site. Visitors enter their own numbers, see an illustrated retirement income gap, and can book a call.
+
+Nothing is stored. There is no backend. The math runs in the browser.
+
+## Configure Heather’s details
+
+Edit **`js/config.js`**. That one file holds:
+
+- Agent name, title, and brand name
+- Booking URL
+- Phone number
+- Logo URL
+- Brand colors
+- Starting values
+- Illustrative annuity payout rates by age
+
+Replace the placeholder booking link and phone before sharing the calculator publicly.
+
+## Run locally
+
+```bash
+npm test
+npm start
+```
+
+Then open `http://localhost:4173`.
+
+## Live site
+
+GitHub Pages serves this calculator at:
+
+https://heatherallredphotography-ui.github.io/retirement-income-gap-calculator/
+
+## Add it to Wix
+
+The calculator is meant to sit in an iframe. Use the public `https` URL above.
+
+### Option A: Embed a site
+
+1. Publish this site and copy its public URL.
+2. In the Wix Editor, click **Add Elements** (+).
+3. Choose **Embed Code** → **Embed a Site**.
+4. Paste the calculator URL.
+5. Stretch the element to the full content width.
+6. Set the height generously (about 2400–3200 px on desktop, and check mobile). Wix’s “Embed a Site” frame does not listen for automatic height messages, so a tall frame avoids an inner scrollbar.
+7. Preview on desktop and mobile, then publish the Wix site.
+
+### Option B: Embed HTML, with automatic height
+
+Use this when you want the iframe to grow and shrink with the calculator.
+
+1. In the Wix Editor, click **Add Elements** (+).
+2. Choose **Embed Code** → **Embed HTML**.
+3. Choose **Code** and paste the snippet below.
+4. Stretch the element to the full content width. Set a starting height of about 900 px; the script will resize it.
+5. Update the preview, then publish.
+
+```html
+<iframe
+  id="retirement-gap-calculator"
+  src="https://heatherallredphotography-ui.github.io/retirement-income-gap-calculator/"
+  title="Retirement Income Gap Calculator"
+  style="width:100%;border:0;min-height:900px;display:block;"
+  loading="lazy"
+></iframe>
+<script>
+  window.addEventListener("message", function (event) {
+    var data = event.data || {};
+    if (data.type !== "retirement-calculator-resize") return;
+    var frame = document.getElementById("retirement-gap-calculator");
+    if (!frame || !data.height) return;
+    frame.style.height = Math.ceil(data.height) + "px";
+  });
+</script>
+```
+
+The calculator posts `{ type: "retirement-calculator-resize", height: <pixels> }` to the parent page whenever its layout changes.
+
+Wix may sandbox HTML embeds. If the automatic resize script does not run, use Option A and give the frame a fixed, generous height.
+
+## Illustration method
+
+See the “How this illustration works” section on the page. In short: annual accumulation, then inflation-adjusted withdrawals for income not covered by Social Security, pension, or an illustrated level annuity payout.
+
+The payout rates in `js/config.js` are sample figures for education. They are not quotes.

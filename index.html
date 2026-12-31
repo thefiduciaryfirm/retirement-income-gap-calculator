@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Retirement Income Gap Calculator</title>
+    <meta
+      name="description"
+      content="A hypothetical illustration of retirement income, savings, and a possible income gap. Educational only."
+    />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#calculator">Skip to calculator</a>
+
+    <div class="page" id="calculator">
+      <header class="hero">
+        <div class="brand">
+          <img class="brand-logo" id="brand-logo" src="assets/logo.svg" alt="" width="48" height="48" />
+          <div>
+            <p class="brand-kicker" id="brand-kicker">Independent agent</p>
+            <p class="brand-name" id="brand-name">Heather</p>
+          </div>
+        </div>
+        <h1>See your retirement income gap</h1>
+        <p class="hero-copy">
+          Enter a few numbers to illustrate how long savings might support the retirement income you want,
+          after Social Security and other guaranteed income. This is a planning picture, not a prediction.
+        </p>
+      </header>
+
+      <form class="panel" id="calc-form" novalidate>
+        <div class="panel-head">
+          <h2>Your numbers</h2>
+          <p>Sensible starting values are filled in. Change anything that does not match your situation.</p>
+        </div>
+
+        <div class="form-errors" id="form-errors" role="alert" hidden></div>
+
+        <fieldset>
+          <legend>Timeline</legend>
+          <div class="grid three">
+            <div class="field">
+              <label for="currentAge">Current age</label>
+              <input id="currentAge" name="currentAge" type="number" inputmode="numeric" min="18" max="90" step="1" required />
+              <p class="hint" id="hint-currentAge">Your age today.</p>
+            </div>
+            <div class="field">
+              <label for="retirementAge">Retirement age</label>
+              <input id="retirementAge" name="retirementAge" type="number" inputmode="numeric" min="40" max="85" step="1" required />
+              <p class="hint" id="hint-retirementAge">When you expect earned income to stop.</p>
+            </div>
+            <div class="field">
+              <label for="planToAge">Plan-to age</label>
+              <input id="planToAge" name="planToAge" type="number" inputmode="numeric" min="50" max="110" step="1" required />
+              <p class="hint" id="hint-planToAge">Age through which this illustration plans income. Default 95.</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Savings</legend>
+          <div class="grid two">
+            <div class="field">
+              <label for="currentSavings">Current retirement savings</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="currentSavings" name="currentSavings" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="hint" id="hint-currentSavings">401(k), IRA, and other retirement accounts combined.</p>
+            </div>
+            <div class="field">
+              <label for="annualContribution">Annual contributions until retirement</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="annualContribution" name="annualContribution" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="hint" id="hint-annualContribution">Amount added each year, including any employer match you want to count.</p>
+            </div>
+            <div class="field">
+              <label for="preReturnPct">Pre-retirement return</label>
+              <div class="suffix">
+                <input id="preReturnPct" name="preReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="hint" id="hint-preReturnPct">Hypothetical average annual return while you are still saving.</p>
+            </div>
+            <div class="field">
+              <label for="postReturnPct">Post-retirement return</label>
+              <div class="suffix">
+                <input id="postReturnPct" name="postReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="hint" id="hint-postReturnPct">Hypothetical average annual return on savings left invested in retirement.</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Retirement income, in today’s dollars</legend>
+          <div class="grid two">
+            <div class="field">
+              <label for="desiredMonthlyIncome">Desired monthly retirement income</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="desiredMonthlyIncome" name="desiredMonthlyIncome" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="hint" id="hint-desiredMonthlyIncome">The monthly amount you would like to live on, in today’s buying power.</p>
+            </div>
+            <div class="field">
+              <label for="ssMonthly">Expected monthly Social Security</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="ssMonthly" name="ssMonthly" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="hint" id="hint-ssMonthly">Your estimate. This illustration assumes it rises with inflation.</p>
+            </div>
+            <div class="field">
+              <label for="pensionMonthly">Monthly pension or other guaranteed income</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="pensionMonthly" name="pensionMonthly" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="hint" id="hint-pensionMonthly">Include income you expect to continue for life. Enter 0 if none.</p>
+            </div>
+            <div class="field">
+              <label for="inflationPct">Inflation</label>
+              <div class="suffix">
+                <input id="inflationPct" name="inflationPct" type="number" inputmode="decimal" min="0" max="15" step="0.1" required />
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="hint" id="hint-inflationPct">Used to raise future income needs. Default 3%.</p>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="panel results" id="results" aria-labelledby="results-heading" hidden>
+        <div class="panel-head">
+          <h2 id="results-heading">Your illustrated results</h2>
+          <p id="results-lead">Based on the numbers above. Figures are hypothetical.</p>
+        </div>
+
+        <div class="result-hero" id="result-hero">
+          <p class="result-kicker" id="gap-kicker">Illustrated monthly income gap</p>
+          <p class="result-gap" id="monthly-gap">$0</p>
+          <p class="result-sub" id="gap-sub"></p>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat">
+            <h3>Savings may run out</h3>
+            <p class="stat-value" id="depletion-age">—</p>
+            <p class="stat-note" id="depletion-note"></p>
+          </article>
+          <article class="stat">
+            <h3>Total illustrated shortfall</h3>
+            <p class="stat-value" id="total-shortfall">—</p>
+            <p class="stat-note">Uncovered income through the plan-to age, in today’s dollars.</p>
+          </article>
+          <article class="stat">
+            <h3>Savings at retirement</h3>
+            <p class="stat-value" id="savings-at-retirement">—</p>
+            <p class="stat-note" id="savings-note"></p>
+          </article>
+        </div>
+
+        <div class="share-block">
+          <div class="share-head">
+            <h3>Share of desired income that is guaranteed vs. at risk</h3>
+            <p>At retirement, before withdrawals. Guaranteed means Social Security, pension, and any illustrated annuity income.</p>
+          </div>
+          <div class="share-bar" role="img" id="share-bar" aria-label="Income share">
+            <span class="share-guaranteed" id="share-guaranteed-bar"></span>
+            <span class="share-risk" id="share-risk-bar"></span>
+          </div>
+          <div class="share-legend">
+            <p><span class="swatch guaranteed"></span> Guaranteed <strong id="share-guaranteed-label">0%</strong></p>
+            <p><span class="swatch risk"></span> At risk <strong id="share-risk-label">0%</strong></p>
+          </div>
+        </div>
+
+        <div class="annuity-panel">
+          <div class="panel-head tight">
+            <h3>Illustrative guaranteed lifetime income</h3>
+            <p>
+              Move the slider to place part of retirement savings into a hypothetical lifetime income annuity.
+              This shows how the gap and the life of remaining savings could change. It is not a quote or an offer.
+            </p>
+          </div>
+
+          <div class="slider-row">
+            <label for="annuityAllocationPct">Portion of savings placed in the annuity illustration</label>
+            <div class="slider-controls">
+              <input id="annuityAllocationPct" name="annuityAllocationPct" type="range" min="0" max="100" step="1" value="40" />
+              <output id="annuityAllocationOut" for="annuityAllocationPct">40%</output>
+            </div>
+          </div>
+
+          <div class="grid two payout-grid">
+            <div class="field">
+              <label for="payoutRatePct">Illustrative annual payout rate</label>
+              <div class="suffix">
+                <input id="payoutRatePct" name="payoutRatePct" type="number" inputmode="decimal" min="0" max="20" step="0.1" />
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="hint" id="hint-payoutRatePct">
+                Sample level lifetime payout for the retirement age entered. Edit it if you want to test another rate.
+                It is not based on a specific insurer or product.
+              </p>
+            </div>
+            <div class="annuity-facts">
+              <p><span>Amount illustrated in the annuity</span> <strong id="annuity-premium">$0</strong></p>
+              <p><span>Illustrated monthly annuity income</span> <strong id="annuity-income">$0</strong></p>
+              <p class="hint">The illustrated payout stays level. It does not rise with inflation.</p>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <article>
+              <h4>Without the annuity illustration</h4>
+              <p id="compare-without-gap"></p>
+              <p id="compare-without-age"></p>
+              <p id="compare-without-shortfall"></p>
+            </article>
+            <article>
+              <h4>With the annuity illustration</h4>
+              <p id="compare-with-gap"></p>
+              <p id="compare-with-age"></p>
+              <p id="compare-with-shortfall"></p>
+            </article>
+          </div>
+        </div>
+
+        <figure class="chart-block">
+          <figcaption>
+            <h3>Savings over time, with and without the annuity illustration</h3>
+            <p>Invested savings in today’s dollars. The annuity premium is no longer shown as invested savings.</p>
+          </figcaption>
+          <div class="chart-wrap" id="chart-wrap"></div>
+          <details class="chart-table">
+            <summary>View the chart numbers</summary>
+            <div class="table-scroll" id="chart-table"></div>
+          </details>
+        </figure>
+
+        <aside class="cta" id="contact">
+          <p class="cta-kicker" id="cta-kicker">A next step</p>
+          <h3 id="cta-headline">Let's close your gap</h3>
+          <p id="cta-support"></p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" id="cta-book" href="#contact">Book a call</a>
+            <a class="btn btn-secondary" id="cta-phone" href="#contact">Call</a>
+          </div>
+        </aside>
+      </section>
+
+      <section class="method panel">
+        <details>
+          <summary>How this illustration works</summary>
+          <ol>
+            <li>Savings grow each year until retirement at the pre-retirement return, then the annual contribution is added.</li>
+            <li>Desired income, Social Security, and pension amounts are entered in today’s dollars and increased with inflation in later years.</li>
+            <li>Each retirement year, income not covered by Social Security, pension, or illustrated annuity income is withdrawn from savings. Remaining savings then grow at the post-retirement return.</li>
+            <li>If savings cannot cover that withdrawal, the illustration records a shortfall. The monthly gap is the uncovered monthly income, in today’s dollars, once savings can no longer fill it.</li>
+            <li>The annuity slider uses an editable sample payout rate. Actual annuity income depends on the insurer, product, age, rates, and contract terms.</li>
+          </ol>
+        </details>
+      </section>
+
+      <footer class="disclaimer">
+        <h2>Important illustration notes</h2>
+        <p>
+          This calculator is a hypothetical illustration for educational purposes only. It is not a guarantee,
+          a prediction, a recommendation, or an offer to sell any insurance or investment product.
+        </p>
+        <p>
+          Results depend on the assumptions you enter, including returns, inflation, contributions, and longevity.
+          Actual results will differ. Investment returns are not guaranteed and can be negative. Past performance
+          does not predict future results.
+        </p>
+        <p>
+          Any annuity figures shown are illustrative only. Annuity guarantees, including lifetime income,
+          are backed solely by the claims-paying ability of the issuing insurer. Product availability, payouts,
+          fees, surrender charges, and tax treatment vary.
+        </p>
+        <p>
+          This is not tax, legal, or investment advice. Consult a licensed insurance professional and, where
+          appropriate, a tax or legal advisor before making a decision. Social Security estimates should be
+          confirmed with the Social Security Administration.
+        </p>
+        <p class="privacy-note">Nothing you type here is stored or sent to a server. The math runs in your browser.</p>
+      </footer>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/calc.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

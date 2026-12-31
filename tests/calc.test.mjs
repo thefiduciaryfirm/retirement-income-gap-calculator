@@ -1,0 +1,199 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import calc from "../js/calc.js";
+
+function base(overrides) {
+  return Object.assign(
+    {
+      currentAge: 62,
+      retirementAge: 62,
+      planToAge: 64,
+      currentSavings: 20000,
+      annualContribution: 0,
+      preReturn: 0,
+      postReturn: 0,
+      desiredMonthlyIncome: 1000,
+      ssMonthly: 0,
+      pensionMonthly: 0,
+      inflation: 0,
+      annuityAllocation: 0,
+      payoutRate: 0.06,
+    },
+    overrides
+  );
+}
+
+test("accumulation compounds annually, then adds the contribution", function () {
+  var result = calc.project(
+    base({
+      currentAge: 50,
+      retirementAge: 52,
+      planToAge: 54,
+      currentSavings: 1000,
+      annualContribution: 100,
+      preReturn: 0.1,
+      desiredMonthlyIncome: 0,
+    })
+  );
+  assert.equal(result.ok, true);
+  // Year 1: 1000 * 1.1 + 100 = 1200
+  // Year 2: 1200 * 1.1 + 100 = 1420
+  assert.equal(calc.roundMoney(result.savingsAtRetirement), 1420);
+});
+
+test("already retired: savings stay at the amount entered", function () {
+  var result = calc.project(base({ currentSavings: 20000 }));
+  assert.equal(result.savingsAtRetirement, 20000);
+  assert.equal(result.yearsToRetirement, 0);
+});
+
+test("savings run out and the shortfall matches a hand calculation", function () {
+  // Ages 62, 63, 64. Need 12,000 each year. Start with 20,000. No growth, no inflation.
+  // Age 62: withdraw 12,000, remain 8,000
+  // Age 63: withdraw 8,000, unmet 4,000, remain 0. Depletion age 63.
+  // Age 64: unmet 12,000
+  // Total shortfall 16,000. Monthly gap after savings are gone: 1,000.
+  var result = calc.project(base());
+  var plan = result.baseline;
+  assert.equal(plan.lasts, false);
+  assert.equal(plan.depletionAge, 63);
+  assert.equal(calc.roundMoney(plan.yearly[0].withdrawal), 12000);
+  assert.equal(calc.roundMoney(plan.yearly[1].unmet), 4000);
+  assert.equal(calc.roundMoney(plan.yearly[2].unmet), 12000);
+  assert.equal(calc.roundMoney(plan.totalShortfallToday), 16000);
+  assert.equal(calc.roundMoney(plan.monthlyGapToday), 1000);
+  assert.equal(plan.guaranteedShare, 0);
+  assert.equal(plan.atRiskShare, 1);
+});
+
+test("sufficient savings last through the plan-to age and the gap is zero", function () {
+  var result = calc.project(base({ currentSavings: 100000 }));
+  var plan = result.baseline;
+  assert.equal(plan.lasts, true);
+  assert.equal(plan.depletionAge, null);
+  assert.equal(calc.roundMoney(plan.totalShortfallToday), 0);
+  assert.equal(calc.roundMoney(plan.monthlyGapToday), 0);
+  // 3 years * 12,000 = 36,000 withdrawn; 64,000 remains, then 0% growth.
+  assert.equal(calc.roundMoney(plan.endingBalance), 64000);
+});
+
+test("Social Security and pension reduce the amount drawn from savings", function () {
+  var result = calc.project(
+    base({
+      currentSavings: 100000,
+      ssMonthly: 400,
+      pensionMonthly: 100,
+      desiredMonthlyIncome: 1000,
+    })
+  );
+  // Guaranteed 500/month, need 500/month = 6,000/year for 3 years.
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].needFromSavings), 6000);
+  assert.equal(calc.roundMoney(result.baseline.guaranteedShare), 0.5);
+  assert.equal(calc.roundMoney(result.baseline.atRiskShare), 0.5);
+  assert.equal(result.baseline.lasts, true);
+});
+
+test("inflation raises later withdrawals and is removed when reporting today's dollars", function () {
+  var result = calc.project(
+    base({
+      currentSavings: 10000,
+      planToAge: 64,
+      desiredMonthlyIncome: 1000 / 12,
+      inflation: 0.1,
+    })
+  );
+  // Desired annual income: 1,000 then 1,100 then 1,210.
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].desired), 1000);
+  assert.equal(calc.roundMoney(result.baseline.yearly[1].desired), 1100);
+  assert.equal(calc.roundMoney(result.baseline.yearly[2].desired), 1210);
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].withdrawal), 1000);
+  assert.equal(calc.roundMoney(result.baseline.yearly[1].withdrawal), 1100);
+  assert.equal(calc.roundMoney(result.baseline.yearly[2].withdrawal), 1210);
+  assert.equal(result.baseline.lasts, true);
+  assert.equal(calc.roundMoney(result.baseline.endingBalance), 6690);
+});
+
+test("an annuity illustration can shrink the monthly gap and the total shortfall", function () {
+  // Horizon is long enough that cumulative illustrated payouts can exceed the premium.
+  // Ages 62 through 80 inclusive = 19 years. Need 12,000/year. No growth, no inflation.
+  var shared = {
+    currentSavings: 100000,
+    planToAge: 80,
+    annuityAllocation: 0,
+  };
+  var without = calc.project(base(shared));
+  var withAnnuity = calc.project(
+    base(
+      Object.assign({}, shared, {
+        annuityAllocation: 0.5,
+        payoutRate: 0.066,
+      })
+    )
+  );
+  // 50% of 100,000 = 50,000 premium. Level payout 3,300/year.
+  // Remaining savings 50,000. Need from savings: 12,000 - 3,300 = 8,700.
+  assert.equal(calc.roundMoney(withAnnuity.scenario.annuityPremium), 50000);
+  assert.equal(calc.roundMoney(withAnnuity.scenario.annuityAnnualIncome), 3300);
+  assert.equal(calc.roundMoney(withAnnuity.scenario.yearly[0].needFromSavings), 8700);
+  assert.equal(without.baseline.lasts, false);
+  assert.equal(without.baseline.depletionAge, 70);
+  assert.ok(withAnnuity.scenario.totalShortfallToday < without.baseline.totalShortfallToday);
+  assert.ok(withAnnuity.scenario.monthlyGapToday < without.baseline.monthlyGapToday);
+  assert.equal(calc.roundMoney(withAnnuity.scenario.monthlyGapToday), 725);
+  assert.ok(withAnnuity.scenario.guaranteedShare > without.baseline.guaranteedShare);
+});
+
+test("a large enough annuity illustration can cover the income that savings alone cannot", function () {
+  // Need 12,000/year. Savings 100,000. Illustrative payout 12%.
+  // 100% annuity: income 12,000/year, shortfall 0, lasts.
+  var result = calc.project(
+    base({
+      currentSavings: 100000,
+      planToAge: 80,
+      annuityAllocation: 1,
+      payoutRate: 0.12,
+    })
+  );
+  assert.equal(result.ok, true);
+  assert.equal(calc.roundMoney(result.scenario.annuityAnnualIncome), 12000);
+  assert.equal(result.scenario.lasts, true);
+  assert.equal(calc.roundMoney(result.scenario.totalShortfallToday), 0);
+  assert.equal(calc.roundMoney(result.scenario.monthlyGapToday), 0);
+  assert.equal(result.baseline.lasts, false);
+  assert.equal(result.baseline.depletionAge, 70);
+});
+
+test("payout rates interpolate between configured ages", function () {
+  var table = { 65: 0.06, 70: 0.07 };
+  assert.equal(calc.payoutRateForAge(65, table), 0.06);
+  assert.equal(calc.payoutRateForAge(70, table), 0.07);
+  assert.equal(calc.roundMoney(calc.payoutRateForAge(67.5, table) * 1000) / 1000, 0.065);
+  assert.equal(calc.payoutRateForAge(60, table), 0.06);
+  assert.equal(calc.payoutRateForAge(80, table), 0.07);
+});
+
+test("validation rejects a plan-to age that is not after retirement", function () {
+  var result = calc.project(base({ retirementAge: 67, planToAge: 67, currentAge: 55 }));
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(function (msg) { return /Plan-to age/.test(msg); }));
+});
+
+test("chart compares invested savings with and without the annuity allocation", function () {
+  var result = calc.project(
+    base({
+      currentAge: 60,
+      retirementAge: 62,
+      planToAge: 64,
+      currentSavings: 10000,
+      annualContribution: 0,
+      preReturn: 0,
+      annuityAllocation: 0.5,
+      payoutRate: 0.06,
+      desiredMonthlyIncome: 0,
+    })
+  );
+  var atRetirement = result.chart.find(function (p) { return p.age === 62 && p.phase === "retirement-start"; });
+  assert.ok(atRetirement);
+  assert.equal(calc.roundMoney(atRetirement.withoutAnnuity), 10000);
+  assert.equal(calc.roundMoney(atRetirement.withAnnuity), 5000);
+});
