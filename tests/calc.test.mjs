@@ -178,6 +178,110 @@ test("validation rejects a plan-to age that is not after retirement", function (
   assert.ok(result.errors.some(function (msg) { return /Plan-to age/.test(msg); }));
 });
 
+test("blank account balances count as zero and accounts add together", function () {
+  var result = calc.project(
+    base({
+      currentSavings: undefined,
+      pretaxSavings: 20000,
+      rothSavings: "",
+      taxableSavings: "",
+      cashValueSavings: "",
+    })
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.input.currentSavings, 20000);
+  assert.equal(result.input.rothSavings, 0);
+  assert.equal(result.baseline.depletionAge, 63);
+  assert.equal(calc.roundMoney(result.baseline.totalShortfallToday), 16000);
+});
+
+test("2027 IRMAA tiers match the published single and joint brackets", function () {
+  var rules = { irmaa: undefined };
+  var singleLow = calc.irmaaForMagi(112000, "single", { irmaa: { single: [], marriedJoint: [] } }, 1);
+  assert.equal(singleLow.tier, 0);
+
+  var projectRules = calc.project(base()).input.rules;
+  var tier1 = calc.irmaaForMagi(112000.01, "single", projectRules, 1);
+  assert.equal(tier1.tier, 1);
+  assert.equal(calc.roundMoney(tier1.yearlyTotal), calc.roundMoney((83.7 + 15.4) * 12));
+
+  var jointSameIncome = calc.irmaaForMagi(120000, "marriedJoint", projectRules, 1);
+  assert.equal(jointSameIncome.tier, 0);
+
+  var top = calc.irmaaForMagi(500000, "single", projectRules, 1);
+  assert.equal(top.tier, 5);
+  assert.equal(calc.roundMoney(top.monthlyTotal), calc.roundMoney(502.4 + 96.4));
+  void rules;
+});
+
+test("required distributions use birth year and the Uniform Lifetime Table", function () {
+  assert.equal(calc.rmdStartAge(1971), 75);
+  assert.equal(calc.rmdStartAge(1956), 73);
+  assert.equal(calc.uniformFactor(75), 24.6);
+
+  var result = calc.project(
+    base({
+      currentAge: 75,
+      retirementAge: 75,
+      planToAge: 76,
+      currentSavings: 246000,
+      desiredMonthlyIncome: 0,
+      ssMonthly: 0,
+    })
+  );
+  // Age 75 in 2026 implies birth year 1951, so the SECURE 2.0 RMD age is 73.
+  assert.equal(result.baseline.birthYear, 1951);
+  assert.equal(result.baseline.rmdStartAge, 73);
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].rmd), 10000);
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].magi), 10000);
+});
+
+test("cash-value loans are not added to estimated MAGI", function () {
+  var result = calc.project(
+    base({
+      currentAge: 66,
+      retirementAge: 66,
+      planToAge: 67,
+      currentSavings: undefined,
+      pretaxSavings: 0,
+      rothSavings: 0,
+      taxableSavings: 0,
+      cashValueSavings: 50000,
+      desiredMonthlyIncome: 1000,
+      ssMonthly: 0,
+    })
+  );
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].cashValueLoan), 12000);
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].magi), 0);
+});
+
+test("a non-qualified annuity exclusion ratio leaves only the earnings portion taxable", function () {
+  // Premium 100,000, payment 6,000 for 20 years: expected return 120,000.
+  // Exclusion ratio = 100000/120000. Taxable share = 1 - that ratio.
+  var ratio = calc.exclusionRatio(100000, 6000, 20);
+  assert.equal(calc.roundMoney(ratio), calc.roundMoney(100000 / 120000));
+  assert.ok(ratio < 1);
+});
+
+test("pre-tax withdrawals can create estimated IRMAA, and filing jointly can change the tier", function () {
+  var shared = {
+    currentAge: 65,
+    retirementAge: 65,
+    planToAge: 70,
+    currentSavings: 2000000,
+    desiredMonthlyIncome: 15000,
+    ssMonthly: 2000,
+    inflation: 0,
+    postReturn: 0,
+  };
+  var single = calc.project(base(Object.assign({}, shared, { filingStatus: "single" })));
+  var joint = calc.project(base(Object.assign({}, shared, { filingStatus: "marriedJoint" })));
+  assert.ok(single.baseline.yearly[0].magi > 112000);
+  assert.ok(single.baseline.irmaa.totalToday > 0);
+  assert.ok(single.baseline.irmaa.peakTier >= 1);
+  assert.ok(joint.baseline.irmaa.totalToday <= single.baseline.irmaa.totalToday);
+});
+
 test("chart compares invested savings with and without the annuity allocation", function () {
   var result = calc.project(
     base({

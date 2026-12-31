@@ -10,12 +10,24 @@
   var resizeTimer = null;
 
   var moneyFields = [
-    "currentSavings",
+    "pretaxSavings",
+    "rothSavings",
+    "taxableSavings",
+    "cashValueSavings",
     "annualContribution",
     "desiredMonthlyIncome",
     "ssMonthly",
     "pensionMonthly",
   ];
+
+  var blankAsZero = {
+    pretaxSavings: true,
+    rothSavings: true,
+    taxableSavings: true,
+    cashValueSavings: true,
+    annualContribution: true,
+    pensionMonthly: true,
+  };
 
   function $(id) {
     return document.getElementById(id);
@@ -32,6 +44,12 @@
     });
   }
 
+  function bookingHref() {
+    var bookingUrl = (config.bookingUrl || "").trim();
+    if (bookingUrl && bookingUrl.indexOf("YOUR-BOOKING-LINK") === -1) return bookingUrl;
+    return "#contact";
+  }
+
   function applyBrand() {
     var name = config.agentName || "Heather";
     $("brand-name").textContent = config.brandName || name;
@@ -39,36 +57,45 @@
     document.title = "Retirement Income Gap Calculator | " + name;
 
     var logo = $("brand-logo");
-    if (config.logoUrl) {
-      logo.src = config.logoUrl;
-    }
+    if (config.logoUrl) logo.src = config.logoUrl;
     logo.alt = name;
 
     $("cta-headline").textContent = config.ctaHeadline || "Let's close your gap";
     $("cta-support").textContent =
       config.ctaSupport ||
       "A conversation can help you review this illustration alongside your full income picture.";
+
+    var href = bookingHref();
+    var external = href.indexOf("http") === 0;
+    document.querySelectorAll(".js-book").forEach(function (book) {
+      book.href = href;
+      if (external) {
+        book.target = "_blank";
+        book.rel = "noopener noreferrer";
+      } else {
+        book.removeAttribute("target");
+      }
+    });
     $("cta-book").textContent = config.ctaButton || "Book a call";
 
-    var book = $("cta-book");
-    var bookingUrl = (config.bookingUrl || "").trim();
-    if (bookingUrl && bookingUrl.indexOf("YOUR-BOOKING-LINK") === -1) {
-      book.href = bookingUrl;
-      book.target = "_blank";
-      book.rel = "noopener noreferrer";
-    } else {
-      book.href = "#contact";
-      book.removeAttribute("target");
-    }
+    var showPhone = Boolean(config.phone && config.phoneTel);
+    document.querySelectorAll(".js-phone").forEach(function (phone) {
+      if (showPhone) {
+        phone.hidden = false;
+        phone.textContent = "Call " + config.phone;
+        phone.href = "tel:" + config.phoneTel;
+      } else {
+        phone.hidden = true;
+      }
+    });
 
-    var phone = $("cta-phone");
-    if (config.phone && config.phoneTel) {
-      phone.hidden = false;
-      phone.textContent = "Call " + config.phone;
-      phone.href = "tel:" + config.phoneTel;
-    } else {
-      phone.hidden = true;
-    }
+    var irmaa = config.irmaa || {};
+    $("irmaa-source").textContent =
+      "IRMAA figures on this page are the " +
+      (irmaa.year || 2027) +
+      " Medicare income-related amounts. " +
+      (irmaa.source || "Source: CMS and SSA.") +
+      " Required minimum distributions use the IRS Uniform Lifetime Table.";
   }
 
   function parseMoney(value) {
@@ -76,6 +103,12 @@
     var cleaned = value.replace(/[^0-9.-]/g, "");
     if (cleaned === "" || cleaned === "-" || cleaned === ".") return NaN;
     return Number(cleaned);
+  }
+
+  function readMoney(id) {
+    var raw = $(id).value;
+    if (blankAsZero[id] && String(raw).trim() === "") return 0;
+    return parseMoney(raw);
   }
 
   function formatMoney(value, digits) {
@@ -89,12 +122,13 @@
     });
   }
 
-  function formatPct(share) {
-    return Math.round(share * 100) + "%";
-  }
-
   function setMoneyValue(id, value) {
     $(id).value = Number(value).toLocaleString("en-US");
+  }
+
+  function filingStatus() {
+    var checked = form.querySelector('input[name="filingStatus"]:checked');
+    return checked ? checked.value : "single";
   }
 
   function fillDefaults() {
@@ -102,7 +136,10 @@
     $("currentAge").value = d.currentAge;
     $("retirementAge").value = d.retirementAge;
     $("planToAge").value = d.planToAge;
-    setMoneyValue("currentSavings", d.currentSavings);
+    setMoneyValue("pretaxSavings", d.pretaxSavings);
+    setMoneyValue("rothSavings", d.rothSavings);
+    setMoneyValue("taxableSavings", d.taxableSavings);
+    setMoneyValue("cashValueSavings", d.cashValueSavings);
     setMoneyValue("annualContribution", d.annualContribution);
     $("preReturnPct").value = d.preReturnPct;
     $("postReturnPct").value = d.postReturnPct;
@@ -112,6 +149,8 @@
     $("inflationPct").value = d.inflationPct;
     $("annuityAllocationPct").value = d.annuityAllocationPct;
     $("annuityAllocationOut").textContent = d.annuityAllocationPct + "%";
+    var filing = form.querySelector('input[name="filingStatus"][value="' + (d.filingStatus || "single") + '"]');
+    if (filing) filing.checked = true;
     syncPayoutFromAge();
   }
 
@@ -127,16 +166,29 @@
       currentAge: Number($("currentAge").value),
       retirementAge: Number($("retirementAge").value),
       planToAge: Number($("planToAge").value),
-      currentSavings: parseMoney($("currentSavings").value),
-      annualContribution: parseMoney($("annualContribution").value),
+      pretaxSavings: readMoney("pretaxSavings"),
+      rothSavings: readMoney("rothSavings"),
+      taxableSavings: readMoney("taxableSavings"),
+      cashValueSavings: readMoney("cashValueSavings"),
+      annualContribution: readMoney("annualContribution"),
       preReturn: Number($("preReturnPct").value) / 100,
       postReturn: Number($("postReturnPct").value) / 100,
       desiredMonthlyIncome: parseMoney($("desiredMonthlyIncome").value),
       ssMonthly: parseMoney($("ssMonthly").value),
-      pensionMonthly: parseMoney($("pensionMonthly").value),
+      pensionMonthly: readMoney("pensionMonthly"),
       inflation: Number($("inflationPct").value) / 100,
       annuityAllocation: Number($("annuityAllocationPct").value) / 100,
       payoutRate: Number($("payoutRatePct").value) / 100,
+      filingStatus: filingStatus(),
+      rules: {
+        illustrationYear: config.illustrationYear,
+        medicareAge: config.medicareAge,
+        irmaaLookbackYears: config.irmaaLookbackYears,
+        ssTaxableShare: config.ssTaxableShare,
+        taxableGainShare: config.taxableGainShare,
+        irmaa: config.irmaa,
+        uniformLifetime: config.uniformLifetime,
+      },
     };
   }
 
@@ -161,6 +213,11 @@
     if (plan.lasts) return "Through age " + planToAge;
     if (plan.depletionAge) return "Age " + plan.depletionAge;
     return "Before the plan-to age";
+  }
+
+  function tierLabel(tier) {
+    if (!tier) return "no IRMAA tier";
+    return "IRMAA tier " + tier;
   }
 
   function renderShare(plan) {
@@ -219,21 +276,9 @@
       var value = (maxVal * t) / yTicks;
       var yy = y(value);
       grid +=
-        '<line x1="' +
-        pad.left +
-        '" y1="' +
-        yy +
-        '" x2="' +
-        (width - pad.right) +
-        '" y2="' +
-        yy +
-        '" stroke="#e2d8c8" />';
+        '<line x1="' + pad.left + '" y1="' + yy + '" x2="' + (width - pad.right) + '" y2="' + yy + '" stroke="#e2d8c8" />';
       grid +=
-        '<text x="' +
-        (pad.left - 8) +
-        '" y="' +
-        (yy + 4) +
-        '" text-anchor="end" font-size="11" fill="#5c676c">' +
+        '<text x="' + (pad.left - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#5c676c">' +
         compactMoney(value) +
         "</text>";
     }
@@ -242,23 +287,11 @@
     var ageStep = maxAge - minAge > 30 ? 10 : 5;
     for (var age = minAge; age <= maxAge; age += ageStep) {
       xLabels +=
-        '<text x="' +
-        x(age) +
-        '" y="' +
-        (height - 16) +
-        '" text-anchor="middle" font-size="11" fill="#5c676c">' +
-        age +
-        "</text>";
+        '<text x="' + x(age) + '" y="' + (height - 16) + '" text-anchor="middle" font-size="11" fill="#5c676c">' + age + "</text>";
     }
     if ((maxAge - minAge) % ageStep !== 0) {
       xLabels +=
-        '<text x="' +
-        x(maxAge) +
-        '" y="' +
-        (height - 16) +
-        '" text-anchor="middle" font-size="11" fill="#5c676c">' +
-        maxAge +
-        "</text>";
+        '<text x="' + x(maxAge) + '" y="' + (height - 16) + '" text-anchor="middle" font-size="11" fill="#5c676c">' + maxAge + "</text>";
     }
 
     var markers = "";
@@ -266,55 +299,25 @@
       markers += marker(result.baseline.depletionAge, "var(--chart-without)", "Without " + result.baseline.depletionAge, 12);
     }
     if (result.scenario.depletionAge) {
-      var withLabelY = result.scenario.depletionAge === result.baseline.depletionAge ? 24 : 24;
-      markers += marker(result.scenario.depletionAge, "var(--chart-with)", "With " + result.scenario.depletionAge, withLabelY);
+      markers += marker(result.scenario.depletionAge, "var(--chart-with)", "With " + result.scenario.depletionAge, 24);
     }
 
     function marker(age, color, label, labelOffset) {
       var xx = x(age);
       var anchor = age > maxAge - 4 ? "end" : age < minAge + 4 ? "start" : "middle";
       return (
-        '<line x1="' +
-        xx +
-        '" y1="' +
-        pad.top +
-        '" x2="' +
-        xx +
-        '" y2="' +
-        (pad.top + innerH) +
-        '" stroke="' +
-        color +
-        '" stroke-dasharray="4 4" />' +
-        '<text x="' +
-        xx +
-        '" y="' +
-        (pad.top + labelOffset) +
-        '" text-anchor="' +
-        anchor +
-        '" font-size="10" fill="' +
-        color +
-        '">' +
-        label +
-        "</text>"
+        '<line x1="' + xx + '" y1="' + pad.top + '" x2="' + xx + '" y2="' + (pad.top + innerH) + '" stroke="' + color + '" stroke-dasharray="4 4" />' +
+        '<text x="' + xx + '" y="' + (pad.top + labelOffset) + '" text-anchor="' + anchor + '" font-size="10" fill="' + color + '">' + label + "</text>"
       );
     }
 
     wrap.innerHTML =
-      '<svg viewBox="0 0 ' +
-      width +
-      " " +
-      height +
-      '" role="img" aria-labelledby="chart-title chart-desc">' +
+      '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-labelledby="chart-title chart-desc">' +
       '<title id="chart-title">Projected invested savings with and without the annuity illustration</title>' +
       '<desc id="chart-desc">Line chart of savings in today\'s dollars from current age to plan-to age.</desc>' +
-      grid +
-      markers +
-      '<path d="' +
-      pathFor("withoutAnnuity") +
-      '" fill="none" stroke="var(--chart-without)" stroke-width="3" />' +
-      '<path d="' +
-      pathFor("withAnnuity") +
-      '" fill="none" stroke="var(--chart-with)" stroke-width="3" />' +
+      grid + markers +
+      '<path d="' + pathFor("withoutAnnuity") + '" fill="none" stroke="var(--chart-without)" stroke-width="3" />' +
+      '<path d="' + pathFor("withAnnuity") + '" fill="none" stroke="var(--chart-with)" stroke-width="3" />' +
       xLabels +
       "</svg>" +
       '<div class="share-legend" aria-hidden="true">' +
@@ -327,22 +330,12 @@
         return i === 0 || p.age % 5 === 0 || i === points.length - 1 || p.phase === "retirement-start";
       })
       .map(function (p) {
-        return (
-          "<tr><td>" +
-          p.age +
-          "</td><td>" +
-          formatMoney(p.withoutAnnuity) +
-          "</td><td>" +
-          formatMoney(p.withAnnuity) +
-          "</td></tr>"
-        );
+        return "<tr><td>" + p.age + "</td><td>" + formatMoney(p.withoutAnnuity) + "</td><td>" + formatMoney(p.withAnnuity) + "</td></tr>";
       })
       .join("");
 
     $("chart-table").innerHTML =
-      "<table><thead><tr><th>Age</th><th>Without annuity</th><th>With annuity</th></tr></thead><tbody>" +
-      rows +
-      "</tbody></table>";
+      "<table><thead><tr><th>Age</th><th>Without annuity</th><th>With annuity</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
 
   function compactMoney(value) {
@@ -351,44 +344,144 @@
     return "$" + Math.round(value);
   }
 
+  function renderPain(focus, planToAge) {
+    var gapCard = $("pain-gap-card");
+    var ageCard = $("pain-age-card");
+    if (focus.monthlyGapToday > 0.5) {
+      gapCard.classList.remove("is-covered");
+      $("pain-gap").textContent =
+        "About " + formatMoney(focus.monthlyGapToday) + " of every month's income could be uncovered.";
+    } else {
+      gapCard.classList.add("is-covered");
+      $("pain-gap").textContent =
+        "Under these assumptions, estimated monthly income could be covered through age " + planToAge + ".";
+    }
+
+    if (focus.lasts) {
+      ageCard.classList.add("is-covered");
+      $("pain-age").textContent = "Your savings could last through age " + planToAge + ".";
+    } else if (focus.depletionAge) {
+      ageCard.classList.remove("is-covered");
+      $("pain-age").textContent = "Your savings could run out at age " + focus.depletionAge + ".";
+    } else {
+      ageCard.classList.remove("is-covered");
+      $("pain-age").textContent = "Your savings could run out before the plan-to age.";
+    }
+
+    $("pain-total").textContent =
+      "About " + formatMoney(focus.totalShortfallToday) + " of retirement income could be uncovered in total.";
+
+    var irmaaTotal = focus.irmaa.totalToday;
+    var peak = focus.irmaa.peakYear;
+    if (irmaaTotal > 0.5) {
+      $("pain-irmaa-card").classList.remove("is-covered");
+      $("pain-irmaa").textContent =
+        "You could pay about " + formatMoney(irmaaTotal) + " in extra Medicare premiums (IRMAA) over retirement.";
+      $("pain-irmaa-note").textContent =
+        "Estimated, in today’s dollars. The highest illustrated year is about " +
+        formatMoney(peak.yearlyTotal) +
+        " a year, in " +
+        tierLabel(peak.tier) +
+        ". IRMAA uses income from two years earlier.";
+    } else {
+      $("pain-irmaa-card").classList.add("is-covered");
+      $("pain-irmaa").textContent =
+        "Under these estimates, extra Medicare premiums (IRMAA) could be about $0 over retirement.";
+      $("pain-irmaa-note").textContent =
+        "This estimate uses the " + focus.irmaa.year + " brackets and the income illustrated here. Actual premiums can differ.";
+    }
+  }
+
+  function renderStrategies(result, focus) {
+    var shifted = result.shifted;
+    var converted = result.converted;
+    var annuity = result.scenario;
+    if (result.input.annuityAllocation > 0) {
+      $("strategy-annuity").textContent =
+        "A lifetime income annuity illustration could change uncovered income. With the slider at " +
+        Math.round(result.input.annuityAllocation * 100) +
+        "%, the estimated monthly gap is " +
+        formatMoney(annuity.monthlyGapToday) +
+        ", compared with " +
+        formatMoney(result.baseline.monthlyGapToday) +
+        " with no annuity illustration. This is not a quote.";
+    } else {
+      $("strategy-annuity").textContent =
+        "A lifetime income annuity could turn part of savings into income that continues for life. " +
+        "Move the slider below to see how the estimated gap and how long remaining savings last could change. This is not a quote.";
+    }
+
+    var sample = result.sampleNonqualified || {};
+    if (sample.taxableAtRetirement > 0) {
+      $("strategy-nq").textContent =
+        "If taxable savings were used for a non-qualified annuity, only the earnings portion of each payment is generally taxable. " +
+        "Using the sample payout rate, about " +
+        Math.round((sample.taxableShare || 0) * 100) +
+        "% of an illustrated payment could be that earnings portion. " +
+        "That could mean less income counted toward MAGI than a fully taxable withdrawal of the same savings. Tax rules and contract terms vary.";
+    } else {
+      $("strategy-nq").textContent =
+        "A non-qualified annuity is bought with after-tax money. Only the earnings portion of each payment is generally taxable, using an exclusion ratio. " +
+        "Enter taxable savings above to see a sample earnings share. Tax rules and contract terms vary.";
+    }
+
+    var shiftSave = Math.max(0, focus.irmaa.totalToday - shifted.irmaa.totalToday);
+    $("strategy-cv").textContent =
+      "Cash value accessed by policy loan is generally not counted as income while the policy stays in force and is not a modified endowment contract. " +
+      "An illustration that uses cash value and Roth savings before extra pre-tax withdrawals shows estimated IRMAA of about " +
+      formatMoney(shifted.irmaa.totalToday) +
+      " over retirement, compared with about " +
+      formatMoney(focus.irmaa.totalToday) +
+      ". The estimated difference is about " +
+      formatMoney(shiftSave) +
+      ". Loans reduce cash value and the death benefit, and can become taxable if the policy lapses.";
+
+    var convertSave = Math.max(0, focus.irmaa.totalToday - converted.irmaa.totalToday);
+    $("strategy-roth").textContent =
+      "Roth conversions before the Medicare lookback years could reduce later required distributions. " +
+      "This illustration converts only enough pre-tax savings to stay near the first IRMAA threshold, and it does not subtract the tax paid on the conversion. " +
+      "Estimated IRMAA over retirement is about " +
+      formatMoney(converted.irmaa.totalToday) +
+      ", compared with about " +
+      formatMoney(focus.irmaa.totalToday) +
+      ". The estimated difference is about " +
+      formatMoney(convertSave) +
+      ".";
+  }
+
   function render(result) {
     var planToAge = result.input.planToAge;
     var baseline = result.baseline;
     var scenario = result.scenario;
     var showingAnnuity = result.input.annuityAllocation > 0;
     var focus = showingAnnuity ? scenario : baseline;
-    var hero = $("result-hero");
 
     results.hidden = false;
     showErrors([]);
+    renderPain(focus, planToAge);
+    renderStrategies(result, focus);
 
-    if (focus.lasts) {
-      hero.classList.add("is-covered");
-      $("gap-kicker").textContent = "Illustrated monthly income gap";
-      $("monthly-gap").textContent = formatMoney(0);
-      $("gap-sub").textContent =
-        "Under these assumptions, savings plus guaranteed income cover the desired income through age " +
-        planToAge +
-        ".";
-    } else {
-      hero.classList.remove("is-covered");
-      $("gap-kicker").textContent = "Illustrated monthly income gap";
-      $("monthly-gap").textContent = formatMoney(focus.monthlyGapToday);
-      $("gap-sub").textContent =
-        "In today’s dollars, this is the monthly income that may be uncovered after savings can no longer fill the gap.";
+    var keepBits = [];
+    if (focus.totalShortfallToday > 0.5) {
+      keepBits.push("about " + formatMoney(focus.totalShortfallToday) + " of uncovered retirement income");
     }
+    if (focus.irmaa.totalToday > 0.5) {
+      keepBits.push("about " + formatMoney(focus.irmaa.totalToday) + " of estimated extra Medicare premiums");
+    }
+    $("keep-more-copy").textContent = keepBits.length
+      ? "You could be looking at " + keepBits.join(" and ") + ". You may be able to keep more of this. The ideas below are illustrations, not recommendations."
+      : "You may be able to keep more of this. The ideas below are illustrations, not recommendations. A call can help you see whether any of them fit you.";
 
-    $("depletion-age").textContent = lastsText(focus, planToAge);
-    $("depletion-note").textContent = focus.lasts
-      ? "The illustration keeps savings above zero through the plan-to age."
-      : "This is the first age at which savings cannot fully cover the income drawn from them.";
+    var peak = focus.irmaa.peakYear;
+    $("irmaa-yearly").textContent = peak ? formatMoney(peak.yearlyTotal) : formatMoney(0);
+    $("irmaa-yearly-note").textContent = peak
+      ? "Highest estimated yearly IRMAA in this illustration, " + tierLabel(peak.tier) + ", using " + focus.irmaa.year + " amounts."
+      : "No Medicare years are inside this illustration.";
 
     $("total-shortfall").textContent = formatMoney(focus.totalShortfallToday);
     $("savings-at-retirement").textContent = formatMoney(result.savingsAtRetirement);
     $("savings-note").textContent =
-      "About " +
-      formatMoney(result.savingsAtRetirementToday) +
-      " in today’s dollars, before any annuity illustration.";
+      "About " + formatMoney(result.savingsAtRetirementToday) + " in today’s dollars, before any annuity illustration.";
 
     renderShare(focus);
 
@@ -397,29 +490,17 @@
     $("annuity-income").textContent = formatMoney(scenario.annuityMonthlyIncome) + " / month at retirement";
 
     $("compare-without-gap").textContent = "Monthly gap: " + formatMoney(baseline.monthlyGapToday);
-    $("compare-without-age").textContent = "Savings may run out: " + lastsText(baseline, planToAge);
-    $("compare-without-shortfall").textContent =
-      "Total shortfall: " + formatMoney(baseline.totalShortfallToday);
+    $("compare-without-age").textContent = "Savings could run out: " + lastsText(baseline, planToAge);
+    $("compare-without-shortfall").textContent = "Total shortfall: " + formatMoney(baseline.totalShortfallToday);
+    $("compare-without-irmaa").textContent = "Estimated IRMAA over retirement: " + formatMoney(baseline.irmaa.totalToday);
 
     $("compare-with-gap").textContent = "Monthly gap: " + formatMoney(scenario.monthlyGapToday);
-    $("compare-with-age").textContent = "Savings may run out: " + lastsText(scenario, planToAge);
-    $("compare-with-shortfall").textContent =
-      "Total shortfall: " + formatMoney(scenario.totalShortfallToday);
+    $("compare-with-age").textContent = "Savings could run out: " + lastsText(scenario, planToAge);
+    $("compare-with-shortfall").textContent = "Total shortfall: " + formatMoney(scenario.totalShortfallToday);
+    $("compare-with-irmaa").textContent = "Estimated IRMAA over retirement: " + formatMoney(scenario.irmaa.totalToday);
 
-    if (showingAnnuity && scenario.monthlyGapToday < baseline.monthlyGapToday) {
-      $("results-lead").textContent =
-        "With " +
-        Math.round(result.input.annuityAllocation * 100) +
-        "% of savings in the annuity illustration, the monthly gap is " +
-        formatMoney(baseline.monthlyGapToday - scenario.monthlyGapToday) +
-        " smaller than the no-annuity illustration. Remaining invested savings can still run out, and the illustrated annuity income is level for life.";
-    } else if (showingAnnuity) {
-      $("results-lead").textContent =
-        "The annuity illustration changes how income is covered. Compare the monthly gap, shortfall, and how long remaining savings last.";
-    } else {
-      $("results-lead").textContent =
-        "These results use no annuity illustration. Move the slider to see how a guaranteed lifetime income illustration could change the picture.";
-    }
+    $("results-lead").textContent =
+      "These estimated results use your numbers. Amounts are illustrations, not a prediction of what you will pay or receive.";
 
     renderChart(result);
     publishHeight();
@@ -442,13 +523,7 @@
       Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight)
     );
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage(
-        {
-          type: "retirement-calculator-resize",
-          height: height,
-        },
-        "*"
-      );
+      window.parent.postMessage({ type: "retirement-calculator-resize", height: height }, "*");
     }
   }
 
@@ -461,6 +536,7 @@
     moneyFields.forEach(function (id) {
       var input = $(id);
       input.addEventListener("blur", function () {
+        if (blankAsZero[id] && String(input.value).trim() === "") return;
         var n = parseMoney(input.value);
         if (Number.isFinite(n)) input.value = Math.round(n).toLocaleString("en-US");
       });
@@ -475,18 +551,20 @@
   form.addEventListener("input", function (event) {
     if (event.target && event.target.id === "payoutRatePct") payoutTouched = true;
     if (event.target && event.target.id === "retirementAge") syncPayoutFromAge();
-    if (event.target && event.target.id === "annuityAllocationPct") {
-      $("annuityAllocationOut").textContent = event.target.value + "%";
-    }
     update();
   });
+
+  form.addEventListener("change", update);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     update();
   });
 
-  $("annuityAllocationPct").addEventListener("input", update);
+  $("annuityAllocationPct").addEventListener("input", function (event) {
+    $("annuityAllocationOut").textContent = event.target.value + "%";
+    update();
+  });
   $("payoutRatePct").addEventListener("input", function () {
     payoutTouched = true;
     update();

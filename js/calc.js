@@ -3,22 +3,17 @@
  * Pure functions: no DOM, no storage, no network.
  *
  * Method (annual steps, educational illustration only):
- * 1. Accumulation runs from current age up to retirement age.
- *    Each year, savings grow at the pre-retirement return, then the annual
- *    contribution is added. If current age is already retirement age, savings
- *    stay at the amount entered.
- * 2. Desired income, Social Security, and pension/other guaranteed income are
- *    entered in today's dollars. Each is inflated from today to the year being
- *    projected. Social Security and pension are assumed to rise with the
- *    inflation rate entered (a simplified COLA).
- * 3. In retirement, income not covered by Social Security, pension, and any
- *    illustrated annuity is withdrawn from savings at the start of the year.
- *    Remaining savings then grow at the post-retirement return.
- * 4. Plan-to age is inclusive: income is illustrated through the year the
- *    person is that age.
- * 5. An annuity illustration moves a chosen share of savings at retirement into
- *    a level lifetime payout. The payout does not rise with inflation. The
- *    payout rate is an editable illustration, not a quote.
+ * 1. Each account grows until retirement. Contributions are added to pre-tax savings.
+ * 2. Desired income, Social Security, and pension are inflated from today.
+ * 3. In retirement, required minimum distributions come out of pre-tax savings
+ *    first. Any RMD above the spending need is treated as moved to taxable savings
+ *    and still counted in estimated MAGI.
+ * 4. Remaining spending need is withdrawn in a disclosed order. Cash-value amounts
+ *    are illustrated as policy loans and are not added to MAGI.
+ * 5. IRMAA uses estimated MAGI from two years earlier and the published brackets
+ *    supplied in the rules. Future brackets are grown with the inflation entered.
+ * 6. An annuity illustration moves a chosen share of investable savings into a
+ *    level lifetime payout. The payout rate is an illustration, not a quote.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -40,10 +35,44 @@
     payoutPct: { min: 0, max: 20 },
   };
 
+  var DEFAULT_UNIFORM_LIFETIME = {
+    72: 27.4, 73: 26.5, 74: 25.5, 75: 24.6, 76: 23.7, 77: 22.9, 78: 22.0,
+    79: 21.1, 80: 20.2, 81: 19.4, 82: 18.5, 83: 17.7, 84: 16.8, 85: 16.0,
+    86: 15.2, 87: 14.4, 88: 13.7, 89: 12.9, 90: 12.2, 91: 11.5, 92: 10.8,
+    93: 10.1, 94: 9.5, 95: 8.9, 96: 8.4, 97: 7.8, 98: 7.3, 99: 6.8,
+    100: 6.4, 101: 6.0, 102: 5.6, 103: 5.2, 104: 4.9, 105: 4.6, 106: 4.3,
+    107: 4.1, 108: 3.9, 109: 3.7, 110: 3.5, 111: 3.4, 112: 3.3, 113: 3.1,
+    114: 3.0, 115: 2.9, 116: 2.8, 117: 2.7, 118: 2.5, 119: 2.3, 120: 2.0,
+  };
+
+  var DEFAULT_IRMAA = {
+    year: 2027,
+    single: [
+      { magiOver: 112000, magiAtOrBelow: 141000, partB: 83.7, partD: 15.4 },
+      { magiOver: 141000, magiAtOrBelow: 177000, partB: 209.4, partD: 39.7 },
+      { magiOver: 177000, magiAtOrBelow: 212000, partB: 335.0, partD: 64.0 },
+      { magiOver: 212000, magiBelow: 500000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 500000, partB: 502.4, partD: 96.4 },
+    ],
+    marriedJoint: [
+      { magiOver: 224000, magiAtOrBelow: 282000, partB: 83.7, partD: 15.4 },
+      { magiOver: 282000, magiAtOrBelow: 354000, partB: 209.4, partD: 39.7 },
+      { magiOver: 354000, magiAtOrBelow: 424000, partB: 335.0, partD: 64.0 },
+      { magiOver: 424000, magiBelow: 750000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 750000, partB: 502.4, partD: 96.4 },
+    ],
+  };
+
   function toNumber(value) {
     if (typeof value === "number") return value;
     if (typeof value === "string" && value.trim() !== "") return Number(value);
     return NaN;
+  }
+
+  function moneyOrZero(value) {
+    if (value === "" || value === null || value === undefined) return 0;
+    var n = toNumber(value);
+    return Number.isFinite(n) ? n : NaN;
   }
 
   function clamp(n, min, max) {
@@ -78,22 +107,56 @@
     return rates[ages[ages.length - 1]];
   }
 
+  function rulesFrom(raw) {
+    var src = (raw && raw.rules) || {};
+    return {
+      illustrationYear: Number.isFinite(toNumber(src.illustrationYear)) ? toNumber(src.illustrationYear) : 2026,
+      medicareAge: Number.isFinite(toNumber(src.medicareAge)) ? toNumber(src.medicareAge) : 65,
+      irmaaLookbackYears: Number.isFinite(toNumber(src.irmaaLookbackYears)) ? toNumber(src.irmaaLookbackYears) : 2,
+      ssTaxableShare: Number.isFinite(toNumber(src.ssTaxableShare)) ? toNumber(src.ssTaxableShare) : 0.85,
+      taxableGainShare: Number.isFinite(toNumber(src.taxableGainShare)) ? toNumber(src.taxableGainShare) : 0.4,
+      irmaa: src.irmaa || DEFAULT_IRMAA,
+      uniformLifetime: src.uniformLifetime || DEFAULT_UNIFORM_LIFETIME,
+    };
+  }
+
+  function hasAccountFields(src) {
+    return (
+      src.pretaxSavings !== undefined ||
+      src.rothSavings !== undefined ||
+      src.taxableSavings !== undefined ||
+      src.cashValueSavings !== undefined
+    );
+  }
+
   function readInputs(raw) {
     var src = raw || {};
+    var accounts = hasAccountFields(src);
+    var pretax = accounts ? moneyOrZero(src.pretaxSavings) : moneyOrZero(src.currentSavings);
+    var roth = accounts ? moneyOrZero(src.rothSavings) : 0;
+    var taxable = accounts ? moneyOrZero(src.taxableSavings) : 0;
+    var cashValue = accounts ? moneyOrZero(src.cashValueSavings) : 0;
+    var filing = src.filingStatus === "marriedJoint" ? "marriedJoint" : "single";
     return {
       currentAge: toNumber(src.currentAge),
       retirementAge: toNumber(src.retirementAge),
       planToAge: toNumber(src.planToAge),
-      currentSavings: toNumber(src.currentSavings),
-      annualContribution: toNumber(src.annualContribution),
+      pretaxSavings: pretax,
+      rothSavings: roth,
+      taxableSavings: taxable,
+      cashValueSavings: cashValue,
+      currentSavings: pretax + roth + taxable + cashValue,
+      annualContribution: moneyOrZero(src.annualContribution),
       preReturn: toNumber(src.preReturn),
       postReturn: toNumber(src.postReturn),
       desiredMonthlyIncome: toNumber(src.desiredMonthlyIncome),
       ssMonthly: toNumber(src.ssMonthly),
-      pensionMonthly: toNumber(src.pensionMonthly),
+      pensionMonthly: moneyOrZero(src.pensionMonthly),
       inflation: toNumber(src.inflation),
       annuityAllocation: toNumber(src.annuityAllocation),
       payoutRate: toNumber(src.payoutRate),
+      filingStatus: filing,
+      rules: rulesFrom(src),
     };
   }
 
@@ -118,7 +181,10 @@
     requireRange("currentAge", "Current age", LIMITS.currentAge.min, LIMITS.currentAge.max, true);
     requireRange("retirementAge", "Retirement age", LIMITS.retirementAge.min, LIMITS.retirementAge.max, true);
     requireRange("planToAge", "Plan-to age", LIMITS.planToAge.min, LIMITS.planToAge.max, true);
-    requireRange("currentSavings", "Current retirement savings", LIMITS.money.min, LIMITS.money.max, false);
+    requireRange("pretaxSavings", "Pre-tax savings", LIMITS.money.min, LIMITS.money.max, false);
+    requireRange("rothSavings", "Roth savings", LIMITS.money.min, LIMITS.money.max, false);
+    requireRange("taxableSavings", "Taxable savings", LIMITS.money.min, LIMITS.money.max, false);
+    requireRange("cashValueSavings", "Cash value", LIMITS.money.min, LIMITS.money.max, false);
     requireRange("annualContribution", "Annual contributions", LIMITS.money.min, LIMITS.money.max, false);
     requireRange("desiredMonthlyIncome", "Desired monthly retirement income", LIMITS.money.min, LIMITS.money.max, false);
     requireRange("ssMonthly", "Expected monthly Social Security", LIMITS.money.min, LIMITS.money.max, false);
@@ -177,15 +243,66 @@
     return amountNominal / factor;
   }
 
+  function birthYear(input) {
+    return input.rules.illustrationYear - input.currentAge;
+  }
+
+  function rmdStartAge(yearOfBirth) {
+    if (yearOfBirth >= 1960) return 75;
+    if (yearOfBirth >= 1951) return 73;
+    if (yearOfBirth >= 1949) return 72;
+    return 72;
+  }
+
+  function uniformFactor(age, table) {
+    var factors = table || DEFAULT_UNIFORM_LIFETIME;
+    if (age >= 120) return factors[120] || 2.0;
+    if (factors[age]) return factors[age];
+    if (age < 72) return factors[72] || 27.4;
+    return 2.0;
+  }
+
+  function emptyBuckets(input) {
+    return {
+      pretax: input.pretaxSavings,
+      roth: input.rothSavings,
+      taxable: input.taxableSavings,
+      cashValue: input.cashValueSavings,
+    };
+  }
+
+  function bucketTotal(buckets) {
+    return buckets.pretax + buckets.roth + buckets.taxable + buckets.cashValue;
+  }
+
+  function growBuckets(buckets, rate) {
+    buckets.pretax *= 1 + rate;
+    buckets.roth *= 1 + rate;
+    buckets.taxable *= 1 + rate;
+    buckets.cashValue *= 1 + rate;
+  }
+
+  function takeFrom(buckets, key, amount) {
+    var available = Math.max(0, buckets[key]);
+    var taken = Math.min(available, Math.max(0, amount));
+    buckets[key] = available - taken;
+    return taken;
+  }
+
   function accumulate(input) {
-    var balance = input.currentSavings;
-    var points = [{ age: input.currentAge, balance: balance, phase: "today" }];
+    var buckets = emptyBuckets(input);
+    var points = [{ age: input.currentAge, balance: bucketTotal(buckets), phase: "today" }];
     var age;
     for (age = input.currentAge; age < input.retirementAge; age++) {
-      balance = balance * (1 + input.preReturn) + input.annualContribution;
-      points.push({ age: age + 1, balance: balance, phase: "accumulation" });
+      growBuckets(buckets, input.preReturn);
+      buckets.pretax += input.annualContribution;
+      points.push({ age: age + 1, balance: bucketTotal(buckets), phase: "accumulation" });
     }
-    return { savingsAtRetirement: balance, points: points };
+    return {
+      buckets: buckets,
+      savingsAtRetirement: bucketTotal(buckets),
+      points: points,
+    };
   }
 
   function incomeAtAge(input, age, annuityAnnual) {
@@ -193,41 +310,202 @@
     var desired = inflate(input.desiredMonthlyIncome * 12, input.inflation, yearsFromNow);
     var socialSecurity = inflate(input.ssMonthly * 12, input.inflation, yearsFromNow);
     var pension = inflate(input.pensionMonthly * 12, input.inflation, yearsFromNow);
-    var annuity = annuityAnnual;
-    var guaranteed = socialSecurity + pension + annuity;
-    var needFromSavings = Math.max(0, desired - guaranteed);
+    var guaranteed = socialSecurity + pension + annuityAnnual;
     return {
       yearsFromNow: yearsFromNow,
       desired: desired,
       socialSecurity: socialSecurity,
       pension: pension,
-      annuity: annuity,
+      annuity: annuityAnnual,
       guaranteed: guaranteed,
-      needFromSavings: needFromSavings,
+      needFromSavings: Math.max(0, desired - guaranteed),
     };
   }
 
-  function runRetirement(input, savingsAtRetirement, annuityAllocation) {
-    var allocation = clamp(annuityAllocation, 0, 1);
-    var premium = savingsAtRetirement * allocation;
-    var balance = savingsAtRetirement - premium;
-    var annuityAnnual = premium * input.payoutRate;
+  function allocateAnnuity(buckets, allocation) {
+    var investable = buckets.pretax + buckets.roth + buckets.taxable;
+    var premium = investable * clamp(allocation, 0, 1);
+    var remaining = premium;
+    var fromPretax = takeFrom(buckets, "pretax", remaining);
+    remaining -= fromPretax;
+    var fromTaxable = takeFrom(buckets, "taxable", remaining);
+    remaining -= fromTaxable;
+    var fromRoth = takeFrom(buckets, "roth", remaining);
+    return {
+      premium: premium,
+      fromPretax: fromPretax,
+      fromTaxable: fromTaxable,
+      fromRoth: fromRoth,
+    };
+  }
+
+  function exclusionRatio(premium, annualPayment, paymentYears) {
+    if (premium <= 0 || annualPayment <= 0 || paymentYears <= 0) return 0;
+    var expectedReturn = annualPayment * paymentYears;
+    if (expectedReturn <= 0) return 0;
+    return clamp(premium / expectedReturn, 0, 1);
+  }
+
+  function annuityTaxableAmount(allocation, annualPayment, paymentYears) {
+    if (annualPayment <= 0 || allocation.premium <= 0) return 0;
+    var pretaxShare = allocation.fromPretax / allocation.premium;
+    var taxableShare = allocation.fromTaxable / allocation.premium;
+    var nqRatio = exclusionRatio(allocation.fromTaxable, annualPayment * taxableShare, paymentYears);
+    var qualifiedTaxable = annualPayment * pretaxShare;
+    var nonqualifiedTaxable = annualPayment * taxableShare * (1 - nqRatio);
+    return qualifiedTaxable + nonqualifiedTaxable;
+  }
+
+  function firstIrmaaThreshold(input) {
+    var table = input.filingStatus === "marriedJoint" ? input.rules.irmaa.marriedJoint : input.rules.irmaa.single;
+    if (!table || !table.length) return 0;
+    return table[0].magiOver;
+  }
+
+  function irmaaForMagi(magi, filingStatus, rules, inflationFactor) {
+    var table = filingStatus === "marriedJoint" ? rules.irmaa.marriedJoint : rules.irmaa.single;
+    var factor = inflationFactor || 1;
+    var tier = 0;
+    var partB = 0;
+    var partD = 0;
+    var i;
+    for (i = 0; i < table.length; i++) {
+      var row = table[i];
+      var over = row.magiOver != null ? row.magiOver * factor : null;
+      var atOrBelow = row.magiAtOrBelow != null ? row.magiAtOrBelow * factor : null;
+      var below = row.magiBelow != null ? row.magiBelow * factor : null;
+      var atOrAbove = row.magiAtOrAbove != null ? row.magiAtOrAbove * factor : null;
+      var match = false;
+      if (atOrAbove != null && magi >= atOrAbove) match = true;
+      else if (over != null && below != null && magi > over && magi < below) match = true;
+      else if (over != null && atOrBelow != null && magi > over && magi <= atOrBelow) match = true;
+      if (match) {
+        tier = i + 1;
+        partB = row.partB;
+        partD = row.partD;
+      }
+    }
+    return {
+      tier: tier,
+      monthlyPartB: partB,
+      monthlyPartD: partD,
+      monthlyTotal: partB + partD,
+      yearlyTotal: (partB + partD) * 12,
+    };
+  }
+
+  function withdrawNeed(buckets, need, order) {
+    var left = need;
+    var taken = { pretax: 0, roth: 0, taxable: 0, cashValue: 0 };
+    var i;
+    for (i = 0; i < order.length && left > 0.0001; i++) {
+      var key = order[i];
+      var got = takeFrom(buckets, key, left);
+      taken[key] += got;
+      left -= got;
+    }
+    return { taken: taken, unmet: Math.max(0, left) };
+  }
+
+  function runPath(input, startBuckets, options) {
+    var opts = options || {};
+    var buckets = {
+      pretax: startBuckets.pretax,
+      roth: startBuckets.roth,
+      taxable: startBuckets.taxable,
+      cashValue: startBuckets.cashValue,
+    };
+    startBuckets = buckets;
+    var order = opts.withdrawalOrder || ["pretax", "taxable", "cashValue", "roth"];
+    var convert = !!opts.rothConversions;
+    var rmdAge = rmdStartAge(birthYear(input));
+    var magiByAge = {};
     var yearly = [];
+    var prePoints = [{ age: input.currentAge, balance: bucketTotal(buckets), phase: "today" }];
     var totalShortfallToday = 0;
     var depletionAge = null;
     var firstShortfallAge = null;
     var age;
 
+    for (age = input.currentAge; age < input.retirementAge; age++) {
+      var preMagi = 0;
+      if (age >= rmdAge && buckets.pretax > 0) {
+        var preRmd = buckets.pretax / uniformFactor(age, input.rules.uniformLifetime);
+        var preTaken = takeFrom(buckets, "pretax", preRmd);
+        buckets.taxable += preTaken;
+        preMagi += preTaken;
+      }
+      if (convert && age < input.rules.medicareAge - input.rules.irmaaLookbackYears) {
+        var room = Math.max(0, firstIrmaaThreshold(input) * Math.pow(1 + input.inflation, age - input.currentAge) - preMagi);
+        var converted = takeFrom(buckets, "pretax", Math.min(buckets.pretax * 0.1, room));
+        buckets.roth += converted;
+        preMagi += converted;
+      }
+      magiByAge[age] = preMagi;
+      growBuckets(buckets, input.preReturn);
+      buckets.pretax += input.annualContribution;
+      prePoints.push({ age: age + 1, balance: bucketTotal(buckets), phase: "accumulation" });
+    }
+
+    var allocation = allocateAnnuity(buckets, opts.annuityAllocation || 0);
+    var annuityAnnual = allocation.premium * input.payoutRate;
+    var paymentYears = Math.max(1, input.planToAge - input.retirementAge + 1);
+    var annuityTaxable = annuityTaxableAmount(allocation, annuityAnnual, paymentYears);
+
     for (age = input.retirementAge; age <= input.planToAge; age++) {
       var income = incomeAtAge(input, age, annuityAnnual);
-      var startBalance = balance;
-      var withdrawal = Math.min(income.needFromSavings, Math.max(0, balance));
-      var unmet = Math.max(0, income.needFromSavings - withdrawal);
-      balance = Math.max(0, balance - withdrawal);
-      var endBalanceBeforeGrowth = balance;
-      if (balance > 0) {
-        balance = balance * (1 + input.postReturn);
+      var startBalance = bucketTotal(buckets);
+      var rmd = 0;
+      var rmdTaken = 0;
+      if (age >= rmdAge && buckets.pretax > 0) {
+        rmd = buckets.pretax / uniformFactor(age, input.rules.uniformLifetime);
+        rmdTaken = takeFrom(buckets, "pretax", rmd);
       }
+
+      var spendingLeft = income.needFromSavings;
+      var rmdUsedForSpending = Math.min(rmdTaken, spendingLeft);
+      spendingLeft -= rmdUsedForSpending;
+      var rmdExcess = rmdTaken - rmdUsedForSpending;
+      if (rmdExcess > 0) buckets.taxable += rmdExcess;
+
+      var drawn = withdrawNeed(buckets, spendingLeft, order);
+      var withdrawal =
+        rmdUsedForSpending +
+        drawn.taken.pretax +
+        drawn.taken.roth +
+        drawn.taken.taxable +
+        drawn.taken.cashValue;
+      var unmet = drawn.unmet;
+      var endBalanceBeforeGrowth = bucketTotal(buckets);
+
+      var conversion = 0;
+      if (convert && age < input.rules.medicareAge - input.rules.irmaaLookbackYears && buckets.pretax > 0) {
+        var baseMagi =
+          income.socialSecurity * input.rules.ssTaxableShare +
+          income.pension +
+          rmdTaken +
+          drawn.taken.pretax +
+          drawn.taken.taxable * input.rules.taxableGainShare +
+          annuityTaxable;
+        var convertRoom = Math.max(
+          0,
+          firstIrmaaThreshold(input) * Math.pow(1 + input.inflation, income.yearsFromNow) - baseMagi
+        );
+        conversion = takeFrom(buckets, "pretax", Math.min(buckets.pretax * 0.1, convertRoom));
+        buckets.roth += conversion;
+      }
+
+      var magi =
+        income.socialSecurity * input.rules.ssTaxableShare +
+        income.pension +
+        rmdTaken +
+        drawn.taken.pretax +
+        conversion +
+        drawn.taken.taxable * input.rules.taxableGainShare +
+        annuityTaxable;
+      magiByAge[age] = magi;
+
+      if (bucketTotal(buckets) > 0) growBuckets(buckets, input.postReturn);
 
       var unmetToday = toToday(unmet, input.inflation, income.yearsFromNow);
       totalShortfallToday += unmetToday;
@@ -245,22 +523,25 @@
         annuity: income.annuity,
         guaranteed: income.guaranteed,
         needFromSavings: income.needFromSavings,
+        rmd: rmdTaken,
         withdrawal: withdrawal,
+        cashValueLoan: drawn.taken.cashValue,
+        conversion: conversion,
+        magi: magi,
         unmet: unmet,
         unmetToday: unmetToday,
-        endBalance: balance,
+        endBalance: bucketTotal(buckets),
         startBalanceToday: toToday(startBalance, input.inflation, income.yearsFromNow),
-        endBalanceToday: toToday(balance, input.inflation, income.yearsFromNow + 1),
+        endBalanceToday: toToday(bucketTotal(buckets), input.inflation, income.yearsFromNow + 1),
       });
     }
 
+    var irmaa = summarizeIrmaa(input, magiByAge);
     var retirementYears = input.retirementAge - input.currentAge;
     var desiredAtRetirement = inflate(input.desiredMonthlyIncome * 12, input.inflation, retirementYears);
     var guaranteedAtRetirement =
       inflate((input.ssMonthly + input.pensionMonthly) * 12, input.inflation, retirementYears) + annuityAnnual;
     var guaranteedShare = desiredAtRetirement > 0 ? clamp(guaranteedAtRetirement / desiredAtRetirement, 0, 1) : guaranteedAtRetirement > 0 ? 1 : 0;
-    var atRiskShare = desiredAtRetirement > 0 ? clamp(1 - guaranteedShare, 0, 1) : 0;
-
     var lasts = depletionAge === null && totalShortfallToday <= 0.005;
     var monthlyGapToday = 0;
     if (!lasts) {
@@ -273,27 +554,82 @@
       monthlyGapToday = toToday(monthlyGapNominal, input.inflation, gapIncome.yearsFromNow);
     }
 
-    var endingBalance = yearly.length ? yearly[yearly.length - 1].endBalance : balance;
+    var endingBalance = yearly.length ? yearly[yearly.length - 1].endBalance : bucketTotal(buckets);
+    var nqPremium = allocation.fromTaxable;
+    var nqPayment = allocation.premium > 0 ? annuityAnnual * (allocation.fromTaxable / allocation.premium) : 0;
 
     return {
-      annuityAllocation: allocation,
-      annuityPremium: premium,
+      annuityAllocation: clamp(opts.annuityAllocation || 0, 0, 1),
+      annuityPremium: allocation.premium,
       annuityAnnualIncome: annuityAnnual,
       annuityMonthlyIncome: annuityAnnual / 12,
       annuityMonthlyToday: toToday(annuityAnnual / 12, input.inflation, retirementYears),
-      investedAtRetirement: savingsAtRetirement - premium,
+      annuityFromPretax: allocation.fromPretax,
+      annuityFromTaxable: allocation.fromTaxable,
+      annuityFromRoth: allocation.fromRoth,
+      exclusionRatio: exclusionRatio(nqPremium, nqPayment, paymentYears),
+      investedAtRetirement: bucketTotal(startBuckets) - allocation.premium,
       lasts: lasts,
       depletionAge: lasts ? null : depletionAge,
       firstShortfallAge: firstShortfallAge,
       monthlyGapToday: monthlyGapToday,
       totalShortfallToday: totalShortfallToday,
       guaranteedShare: guaranteedShare,
-      atRiskShare: atRiskShare,
+      atRiskShare: desiredAtRetirement > 0 ? clamp(1 - guaranteedShare, 0, 1) : 0,
       desiredAnnualAtRetirement: desiredAtRetirement,
       guaranteedAnnualAtRetirement: guaranteedAtRetirement,
       endingBalance: endingBalance,
       endingBalanceToday: toToday(endingBalance, input.inflation, input.planToAge - input.currentAge + 1),
       yearly: yearly,
+      magiByAge: magiByAge,
+      irmaa: irmaa,
+      rmdStartAge: rmdAge,
+      birthYear: birthYear(input),
+      prePoints: prePoints,
+      savingsAtRetirement: prePoints[prePoints.length - 1].balance,
+    };
+  }
+
+  function summarizeIrmaa(input, magiByAge) {
+    var years = [];
+    var totalToday = 0;
+    var totalNominal = 0;
+    var peak = null;
+    var first = null;
+    var age;
+    for (age = Math.max(input.retirementAge, input.rules.medicareAge); age <= input.planToAge; age++) {
+      if (age < input.rules.medicareAge) continue;
+      var lookbackAge = age - input.rules.irmaaLookbackYears;
+      var magi = magiByAge[lookbackAge];
+      if (!Number.isFinite(magi)) magi = 0;
+      var magiYear = input.rules.illustrationYear + (lookbackAge - input.currentAge);
+      var premiumYear = magiYear + input.rules.irmaaLookbackYears;
+      var inflationFactor = Math.pow(1 + input.inflation, Math.max(0, premiumYear - input.rules.irmaa.year));
+      var tier = irmaaForMagi(magi, input.filingStatus, input.rules, inflationFactor);
+      var yearlyToday = toToday(tier.yearlyTotal, input.inflation, age - input.currentAge);
+      totalNominal += tier.yearlyTotal;
+      totalToday += yearlyToday;
+      var row = {
+        age: age,
+        lookbackAge: lookbackAge,
+        magi: magi,
+        tier: tier.tier,
+        monthlyTotal: tier.monthlyTotal,
+        yearlyTotal: tier.yearlyTotal,
+        yearlyToday: yearlyToday,
+      };
+      years.push(row);
+      if (!first) first = row;
+      if (!peak || row.yearlyTotal > peak.yearlyTotal) peak = row;
+    }
+    return {
+      year: input.rules.irmaa.year,
+      totalToday: totalToday,
+      totalNominal: totalNominal,
+      firstYear: first,
+      peakYear: peak,
+      peakTier: peak ? peak.tier : 0,
+      years: years,
     };
   }
 
@@ -313,7 +649,7 @@
     }
 
     var retirementIndex = points.length - 1;
-    if (retirementIndex >= 0) {
+    if (retirementIndex >= 0 && baseline.yearly.length) {
       points[retirementIndex] = {
         age: input.retirementAge,
         withoutAnnuity: toToday(baseline.yearly[0].startBalance, input.inflation, input.retirementAge - input.currentAge),
@@ -334,12 +670,14 @@
       });
     }
 
-    points.push({
-      age: input.planToAge,
-      withoutAnnuity: baseline.endingBalanceToday,
-      withAnnuity: withAnnuity.endingBalanceToday,
-      phase: "plan-end",
-    });
+    if (baseline.yearly.length) {
+      points.push({
+        age: input.planToAge,
+        withoutAnnuity: baseline.endingBalanceToday,
+        withAnnuity: withAnnuity.endingBalanceToday,
+        phase: "plan-end",
+      });
+    }
 
     return points;
   }
@@ -350,10 +688,34 @@
       return { ok: false, errors: checked.errors };
     }
     var input = checked.input;
-    var accumulation = accumulate(input);
-    var baseline = runRetirement(input, accumulation.savingsAtRetirement, 0);
-    var withAnnuity = runRetirement(input, accumulation.savingsAtRetirement, input.annuityAllocation);
+    var todayBuckets = emptyBuckets(input);
+    var baseline = runPath(input, todayBuckets, {
+      annuityAllocation: 0,
+      withdrawalOrder: ["pretax", "taxable", "cashValue", "roth"],
+    });
+    var withAnnuity = runPath(input, todayBuckets, {
+      annuityAllocation: input.annuityAllocation,
+      withdrawalOrder: ["pretax", "taxable", "cashValue", "roth"],
+    });
+    var shifted = runPath(input, todayBuckets, {
+      annuityAllocation: input.annuityAllocation,
+      withdrawalOrder: ["cashValue", "roth", "taxable", "pretax"],
+    });
+    var converted = runPath(input, todayBuckets, {
+      annuityAllocation: input.annuityAllocation,
+      withdrawalOrder: ["pretax", "taxable", "cashValue", "roth"],
+      rothConversions: true,
+    });
+    var accumulation = {
+      savingsAtRetirement: baseline.savingsAtRetirement,
+      points: baseline.prePoints,
+    };
     var chart = buildChart(input, accumulation, baseline, withAnnuity);
+    var yearsToRetirement = input.retirementAge - input.currentAge;
+    var taxableAtRetirement = input.taxableSavings * Math.pow(1 + input.preReturn, yearsToRetirement);
+    var sampleNqPayment = taxableAtRetirement * input.payoutRate;
+    var paymentYears = Math.max(1, input.planToAge - input.retirementAge + 1);
+    var sampleExclusion = exclusionRatio(taxableAtRetirement, sampleNqPayment, paymentYears);
 
     return {
       ok: true,
@@ -366,9 +728,18 @@
         input.inflation,
         input.retirementAge - input.currentAge
       ),
+      accountsAtRetirement: null,
       baseline: baseline,
       scenario: withAnnuity,
+      shifted: shifted,
+      converted: converted,
       chart: chart,
+      sampleNonqualified: {
+        taxableAtRetirement: taxableAtRetirement,
+        annualPayment: sampleNqPayment,
+        exclusionRatio: sampleExclusion,
+        taxableShare: taxableAtRetirement > 0 ? 1 - sampleExclusion : 0,
+      },
     };
   }
 
@@ -380,5 +751,12 @@
     roundMoney: roundMoney,
     toToday: toToday,
     inflate: inflate,
+    irmaaForMagi: irmaaForMagi,
+    rmdStartAge: rmdStartAge,
+    uniformFactor: uniformFactor,
+    exclusionRatio: exclusionRatio,
+    birthYear: function (currentAge, illustrationYear) {
+      return (illustrationYear || 2026) - currentAge;
+    },
   };
 });

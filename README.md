@@ -15,6 +15,10 @@ Edit **`js/config.js`**. That one file holds:
 - Brand colors
 - Starting values
 - Illustrative annuity payout rates by age
+- Medicare IRMAA year, brackets, and surcharge amounts
+- IRS Uniform Lifetime Table factors used for required distributions
+
+When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
 
 Replace the placeholder booking link before sharing the calculator publicly. The call button stays hidden while `phone` and `phoneTel` are empty.
 
@@ -84,6 +88,6 @@ Wix may sandbox HTML embeds. If the automatic resize script does not run, use Op
 
 ## Illustration method
 
-See the “How this illustration works” section on the page. In short: annual accumulation, then inflation-adjusted withdrawals for income not covered by Social Security, pension, or an illustrated level annuity payout.
+See the “How this illustration works” section on the page. In short: annual accumulation by account type, required distributions, inflation-adjusted withdrawals, and estimated Medicare IRMAA from MAGI two years earlier.
 
 The payout rates in `js/config.js` are sample figures for education. They are not quotes.

@@ -119,9 +119,11 @@ img {
 .panel h2,
 .disclaimer h2,
 .cta h3,
+.keep-more h3,
 .annuity-panel h3,
 .chart-block h3,
-.share-block h3 {
+.share-block h3,
+.strategy h3 {
   font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -516,6 +518,10 @@ td:first-child {
   border: 1px solid transparent;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .btn-primary {
   background: var(--gold);
   color: #1c2428;
@@ -531,12 +537,128 @@ td:first-child {
   filter: brightness(1.05);
 }
 
+.choice-row {
+  display: grid;
+  gap: 10px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 650;
+  color: var(--navy-deep);
+}
+
+.account-list {
+  display: grid;
+  gap: 12px;
+}
+
+.more-options {
+  margin-top: 18px;
+  padding-top: 8px;
+}
+
+.more-options summary,
 .method summary,
 .chart-table summary,
 .method details summary {
   cursor: pointer;
   font-weight: 700;
   color: var(--navy);
+}
+
+.pain-stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pain-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f8efe4, #f3e6d4);
+  border: 1px solid #ead9bf;
+}
+
+.pain-card.is-covered {
+  background: #eef6f2;
+  border-color: #c9ddd4;
+}
+
+.pain-statement {
+  margin: 0;
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: clamp(1.35rem, 4.4vw, 1.9rem);
+  line-height: 1.25;
+  color: var(--navy-deep);
+}
+
+.pain-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.keep-more {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: var(--navy);
+  color: #f8f4ec;
+}
+
+.keep-more h3 {
+  margin: 4px 0 8px;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+}
+
+.keep-more p {
+  margin: 0;
+  color: #e7e0d4;
+}
+
+.keep-more .cta-kicker {
+  color: var(--gold-soft);
+}
+
+.strategy-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.strategy {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.strategy h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.strategy p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.strategy .btn {
+  width: 100%;
+}
+
+.source-note {
+  margin-top: 10px;
 }
 
 .method ol {
@@ -573,8 +695,20 @@ td:first-child {
   .stat-grid,
   .compare-grid,
   .share-legend,
-  .cta-actions {
+  .cta-actions,
+  .choice-row,
+  .strategy-list {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .keep-more {
+    grid-template-columns: 1.4fr auto;
+    align-items: center;
+  }
+
+  .keep-more .cta-actions {
+    grid-template-columns: 1fr;
+    min-width: 180px;
   }
 
   .grid.three {

@@ -7,7 +7,7 @@
     <title>Retirement Income Gap Calculator</title>
     <meta
       name="description"
-      content="A hypothetical illustration of retirement income, savings, and a possible income gap. Educational only."
+      content="A hypothetical illustration of retirement income, savings, Medicare IRMAA, and a possible income gap. Educational only."
     />
     <link rel="icon" href="assets/logo.svg" />
     <link rel="stylesheet" href="css/styles.css" />
@@ -24,76 +24,65 @@
             <p class="brand-name" id="brand-name">Heather</p>
           </div>
         </div>
-        <h1>See your retirement income gap</h1>
+        <h1>See what retirement could cost you</h1>
         <p class="hero-copy">
-          Enter a few numbers to illustrate how long savings might support the retirement income you want,
-          after Social Security and other guaranteed income. This is a planning picture, not a prediction.
+          Enter a few numbers. The results use your figures to illustrate uncovered income,
+          how long savings might last, and estimated extra Medicare premiums. This is a planning picture, not a prediction.
         </p>
       </header>
 
       <form class="panel" id="calc-form" novalidate>
         <div class="panel-head">
           <h2>Your numbers</h2>
-          <p>Sensible starting values are filled in. Change anything that does not match your situation.</p>
+          <p>Starting values are filled in. Change anything that does not match your situation. A blank savings box counts as zero.</p>
         </div>
 
         <div class="form-errors" id="form-errors" role="alert" hidden></div>
 
         <fieldset>
-          <legend>Timeline</legend>
-          <div class="grid three">
+          <legend>About you</legend>
+          <div class="grid two">
             <div class="field">
               <label for="currentAge">Current age</label>
               <input id="currentAge" name="currentAge" type="number" inputmode="numeric" min="18" max="90" step="1" required />
-              <p class="hint" id="hint-currentAge">Your age today.</p>
             </div>
             <div class="field">
               <label for="retirementAge">Retirement age</label>
               <input id="retirementAge" name="retirementAge" type="number" inputmode="numeric" min="40" max="85" step="1" required />
-              <p class="hint" id="hint-retirementAge">When you expect earned income to stop.</p>
-            </div>
-            <div class="field">
-              <label for="planToAge">Plan-to age</label>
-              <input id="planToAge" name="planToAge" type="number" inputmode="numeric" min="50" max="110" step="1" required />
-              <p class="hint" id="hint-planToAge">Age through which this illustration plans income. Default 95.</p>
             </div>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Savings</legend>
-          <div class="grid two">
-            <div class="field">
-              <label for="currentSavings">Current retirement savings</label>
+          <legend>Savings today, by account type</legend>
+          <div class="account-list">
+            <div class="field account-row">
+              <label for="pretaxSavings">Pre-tax: 401(k), 403(b), 457, traditional IRA</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
-                <input id="currentSavings" name="currentSavings" type="text" inputmode="decimal" autocomplete="off" required />
+                <input id="pretaxSavings" name="pretaxSavings" type="text" inputmode="decimal" autocomplete="off" />
               </div>
-              <p class="hint" id="hint-currentSavings">401(k), IRA, and other retirement accounts combined.</p>
             </div>
-            <div class="field">
-              <label for="annualContribution">Annual contributions until retirement</label>
+            <div class="field account-row">
+              <label for="rothSavings">Roth IRA or Roth 401(k)</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
-                <input id="annualContribution" name="annualContribution" type="text" inputmode="decimal" autocomplete="off" required />
+                <input id="rothSavings" name="rothSavings" type="text" inputmode="decimal" autocomplete="off" />
               </div>
-              <p class="hint" id="hint-annualContribution">Amount added each year, including any employer match you want to count.</p>
             </div>
-            <div class="field">
-              <label for="preReturnPct">Pre-retirement return</label>
-              <div class="suffix">
-                <input id="preReturnPct" name="preReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
-                <span aria-hidden="true">%</span>
+            <div class="field account-row">
+              <label for="taxableSavings">Taxable or brokerage savings</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="taxableSavings" name="taxableSavings" type="text" inputmode="decimal" autocomplete="off" />
               </div>
-              <p class="hint" id="hint-preReturnPct">Hypothetical average annual return while you are still saving.</p>
             </div>
-            <div class="field">
-              <label for="postReturnPct">Post-retirement return</label>
-              <div class="suffix">
-                <input id="postReturnPct" name="postReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
-                <span aria-hidden="true">%</span>
+            <div class="field account-row">
+              <label for="cashValueSavings">Whole life or IUL cash value</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="cashValueSavings" name="cashValueSavings" type="text" inputmode="decimal" autocomplete="off" />
               </div>
-              <p class="hint" id="hint-postReturnPct">Hypothetical average annual return on savings left invested in retirement.</p>
             </div>
           </div>
         </fieldset>
@@ -102,28 +91,61 @@
           <legend>Retirement income, in today’s dollars</legend>
           <div class="grid two">
             <div class="field">
-              <label for="desiredMonthlyIncome">Desired monthly retirement income</label>
-              <div class="money">
-                <span aria-hidden="true">$</span>
-                <input id="desiredMonthlyIncome" name="desiredMonthlyIncome" type="text" inputmode="decimal" autocomplete="off" required />
-              </div>
-              <p class="hint" id="hint-desiredMonthlyIncome">The monthly amount you would like to live on, in today’s buying power.</p>
-            </div>
-            <div class="field">
               <label for="ssMonthly">Expected monthly Social Security</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
                 <input id="ssMonthly" name="ssMonthly" type="text" inputmode="decimal" autocomplete="off" required />
               </div>
-              <p class="hint" id="hint-ssMonthly">Your estimate. This illustration assumes it rises with inflation.</p>
             </div>
             <div class="field">
-              <label for="pensionMonthly">Monthly pension or other guaranteed income</label>
+              <label for="desiredMonthlyIncome">Desired monthly retirement income</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
-                <input id="pensionMonthly" name="pensionMonthly" type="text" inputmode="decimal" autocomplete="off" required />
+                <input id="desiredMonthlyIncome" name="desiredMonthlyIncome" type="text" inputmode="decimal" autocomplete="off" required />
               </div>
-              <p class="hint" id="hint-pensionMonthly">Include income you expect to continue for life. Enter 0 if none.</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Tax filing status</legend>
+          <p class="hint">Used only to estimate Medicare IRMAA brackets. Married filing jointly uses the joint thresholds.</p>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="filingStatus" value="single" checked /> Single</label>
+            <label class="choice"><input type="radio" name="filingStatus" value="marriedJoint" /> Married filing jointly</label>
+          </div>
+        </fieldset>
+
+        <details class="more-options" id="more-options">
+          <summary>More options</summary>
+          <p class="hint">These defaults are already filled in. Open this only if you want to change them.</p>
+          <div class="grid two">
+            <div class="field">
+              <label for="planToAge">Plan-to age</label>
+              <input id="planToAge" name="planToAge" type="number" inputmode="numeric" min="50" max="110" step="1" required />
+              <p class="hint">Age through which this illustration plans income. Default 95.</p>
+            </div>
+            <div class="field">
+              <label for="annualContribution">Annual contributions until retirement</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="annualContribution" name="annualContribution" type="text" inputmode="decimal" autocomplete="off" />
+              </div>
+              <p class="hint">Added to pre-tax savings each year. Default is filled in.</p>
+            </div>
+            <div class="field">
+              <label for="preReturnPct">Pre-retirement return</label>
+              <div class="suffix">
+                <input id="preReturnPct" name="preReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
+                <span aria-hidden="true">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="postReturnPct">Post-retirement return</label>
+              <div class="suffix">
+                <input id="postReturnPct" name="postReturnPct" type="number" inputmode="decimal" min="-20" max="20" step="0.1" required />
+                <span aria-hidden="true">%</span>
+              </div>
             </div>
             <div class="field">
               <label for="inflationPct">Inflation</label>
@@ -131,39 +153,101 @@
                 <input id="inflationPct" name="inflationPct" type="number" inputmode="decimal" min="0" max="15" step="0.1" required />
                 <span aria-hidden="true">%</span>
               </div>
-              <p class="hint" id="hint-inflationPct">Used to raise future income needs. Default 3%.</p>
+            </div>
+            <div class="field">
+              <label for="pensionMonthly">Monthly pension or other guaranteed income</label>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="pensionMonthly" name="pensionMonthly" type="text" inputmode="decimal" autocomplete="off" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="payoutRatePct">Illustrative annual annuity payout rate</label>
+              <div class="suffix">
+                <input id="payoutRatePct" name="payoutRatePct" type="number" inputmode="decimal" min="0" max="20" step="0.1" />
+                <span aria-hidden="true">%</span>
+              </div>
+              <p class="hint">Sample level lifetime payout for the retirement age entered. Not a quote.</p>
             </div>
           </div>
-        </fieldset>
+        </details>
       </form>
 
       <section class="panel results" id="results" aria-labelledby="results-heading" hidden>
         <div class="panel-head">
-          <h2 id="results-heading">Your illustrated results</h2>
-          <p id="results-lead">Based on the numbers above. Figures are hypothetical.</p>
+          <h2 id="results-heading">What these numbers could mean for you</h2>
+          <p id="results-lead">Estimated figures from the numbers above. They use “could” because actual results will differ.</p>
         </div>
 
-        <div class="result-hero" id="result-hero">
-          <p class="result-kicker" id="gap-kicker">Illustrated monthly income gap</p>
-          <p class="result-gap" id="monthly-gap">$0</p>
-          <p class="result-sub" id="gap-sub"></p>
+        <div class="pain-stack" id="pain-stack">
+          <article class="pain-card" id="pain-gap-card">
+            <p class="pain-statement" id="pain-gap"></p>
+          </article>
+          <article class="pain-card" id="pain-age-card">
+            <p class="pain-statement" id="pain-age"></p>
+          </article>
+          <article class="pain-card" id="pain-total-card">
+            <p class="pain-statement" id="pain-total"></p>
+          </article>
+          <article class="pain-card" id="pain-irmaa-card">
+            <p class="pain-statement" id="pain-irmaa"></p>
+            <p class="pain-note" id="pain-irmaa-note"></p>
+          </article>
+        </div>
+
+        <aside class="keep-more" id="keep-more">
+          <div class="keep-copy">
+            <p class="cta-kicker">A next step</p>
+            <h3>You may be able to keep more of this</h3>
+            <p id="keep-more-copy">
+              The ideas below are illustrations of how income sources could change these estimated numbers.
+              They are not recommendations. A call can help you see whether any of them fit you.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary js-book" href="#contact">Book a call</a>
+            <a class="btn btn-secondary js-phone" href="#contact" hidden>Call</a>
+          </div>
+        </aside>
+
+        <div class="strategy-list" id="strategy-list">
+          <article class="strategy">
+            <h3>Lifetime income annuity</h3>
+            <p id="strategy-annuity"></p>
+            <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
+          </article>
+          <article class="strategy">
+            <h3>Non-qualified annuity</h3>
+            <p id="strategy-nq"></p>
+            <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
+          </article>
+          <article class="strategy">
+            <h3>Whole life cash value</h3>
+            <p id="strategy-cv"></p>
+            <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
+          </article>
+          <article class="strategy">
+            <h3>Roth conversions before Medicare</h3>
+            <p id="strategy-roth"></p>
+            <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
+          </article>
         </div>
 
         <div class="stat-grid">
           <article class="stat">
-            <h3>Savings may run out</h3>
-            <p class="stat-value" id="depletion-age">—</p>
-            <p class="stat-note" id="depletion-note"></p>
-          </article>
-          <article class="stat">
-            <h3>Total illustrated shortfall</h3>
-            <p class="stat-value" id="total-shortfall">—</p>
-            <p class="stat-note">Uncovered income through the plan-to age, in today’s dollars.</p>
+            <h3>Estimated yearly IRMAA</h3>
+            <p class="stat-value" id="irmaa-yearly">—</p>
+            <p class="stat-note" id="irmaa-yearly-note"></p>
           </article>
           <article class="stat">
             <h3>Savings at retirement</h3>
             <p class="stat-value" id="savings-at-retirement">—</p>
             <p class="stat-note" id="savings-note"></p>
+          </article>
+          <article class="stat">
+            <h3>Total estimated shortfall</h3>
+            <p class="stat-value" id="total-shortfall">—</p>
+            <p class="stat-note">Uncovered income through the plan-to age, in today’s dollars.</p>
           </article>
         </div>
 
@@ -194,28 +278,15 @@
           <div class="slider-row">
             <label for="annuityAllocationPct">Portion of savings placed in the annuity illustration</label>
             <div class="slider-controls">
-              <input id="annuityAllocationPct" name="annuityAllocationPct" type="range" min="0" max="100" step="1" value="40" />
-              <output id="annuityAllocationOut" for="annuityAllocationPct">40%</output>
+              <input id="annuityAllocationPct" name="annuityAllocationPct" type="range" min="0" max="100" step="1" value="0" />
+              <output id="annuityAllocationOut" for="annuityAllocationPct">0%</output>
             </div>
           </div>
 
-          <div class="grid two payout-grid">
-            <div class="field">
-              <label for="payoutRatePct">Illustrative annual payout rate</label>
-              <div class="suffix">
-                <input id="payoutRatePct" name="payoutRatePct" type="number" inputmode="decimal" min="0" max="20" step="0.1" />
-                <span aria-hidden="true">%</span>
-              </div>
-              <p class="hint" id="hint-payoutRatePct">
-                Sample level lifetime payout for the retirement age entered. Edit it if you want to test another rate.
-                It is not based on a specific insurer or product.
-              </p>
-            </div>
-            <div class="annuity-facts">
-              <p><span>Amount illustrated in the annuity</span> <strong id="annuity-premium">$0</strong></p>
-              <p><span>Illustrated monthly annuity income</span> <strong id="annuity-income">$0</strong></p>
-              <p class="hint">The illustrated payout stays level. It does not rise with inflation.</p>
-            </div>
+          <div class="annuity-facts">
+            <p><span>Amount illustrated in the annuity</span> <strong id="annuity-premium">$0</strong></p>
+            <p><span>Illustrated monthly annuity income</span> <strong id="annuity-income">$0</strong></p>
+            <p class="hint">The illustrated payout stays level. It does not rise with inflation.</p>
           </div>
 
           <div class="compare-grid">
@@ -224,12 +295,14 @@
               <p id="compare-without-gap"></p>
               <p id="compare-without-age"></p>
               <p id="compare-without-shortfall"></p>
+              <p id="compare-without-irmaa"></p>
             </article>
             <article>
               <h4>With the annuity illustration</h4>
               <p id="compare-with-gap"></p>
               <p id="compare-with-age"></p>
               <p id="compare-with-shortfall"></p>
+              <p id="compare-with-irmaa"></p>
             </article>
           </div>
         </div>
@@ -247,12 +320,12 @@
         </figure>
 
         <aside class="cta" id="contact">
-          <p class="cta-kicker" id="cta-kicker">A next step</p>
+          <p class="cta-kicker">A next step</p>
           <h3 id="cta-headline">Let's close your gap</h3>
           <p id="cta-support"></p>
           <div class="cta-actions">
-            <a class="btn btn-primary" id="cta-book" href="#contact">Book a call</a>
-            <a class="btn btn-secondary" id="cta-phone" href="#contact">Call</a>
+            <a class="btn btn-primary js-book" id="cta-book" href="#contact">Book a call</a>
+            <a class="btn btn-secondary js-phone" id="cta-phone" href="#contact" hidden>Call</a>
           </div>
         </aside>
       </section>
@@ -261,12 +334,15 @@
         <details>
           <summary>How this illustration works</summary>
           <ol>
-            <li>Savings grow each year until retirement at the pre-retirement return, then the annual contribution is added.</li>
-            <li>Desired income, Social Security, and pension amounts are entered in today’s dollars and increased with inflation in later years.</li>
-            <li>Each retirement year, income not covered by Social Security, pension, or illustrated annuity income is withdrawn from savings. Remaining savings then grow at the post-retirement return.</li>
-            <li>If savings cannot cover that withdrawal, the illustration records a shortfall. The monthly gap is the uncovered monthly income, in today’s dollars, once savings can no longer fill it.</li>
+            <li>Each savings account grows until retirement. Annual contributions are added to pre-tax savings.</li>
+            <li>Desired income, Social Security, and pension amounts are entered in today’s dollars and increased with inflation.</li>
+            <li>From the required-minimum-distribution age, a pre-tax withdrawal is illustrated using the IRS Uniform Lifetime Table. Birth year is estimated from current age and the illustration year.</li>
+            <li>Income not covered by Social Security, pension, or illustrated annuity income is withdrawn from savings. The baseline order is required distributions, then other pre-tax savings, taxable savings, cash value, and Roth savings.</li>
+            <li>Estimated MAGI includes a simplified taxable share of Social Security, pension income, pre-tax withdrawals, part of taxable-account withdrawals, and the taxable part of illustrated annuity payments. Cash-value amounts illustrated as policy loans are not added to MAGI.</li>
+            <li>Medicare IRMAA uses estimated MAGI from two years earlier and the published brackets named on this page. Future brackets are grown with the inflation entered. Surcharge amounts stay at the published year.</li>
             <li>The annuity slider uses an editable sample payout rate. Actual annuity income depends on the insurer, product, age, rates, and contract terms.</li>
           </ol>
+          <p class="source-note" id="irmaa-source"></p>
         </details>
       </section>
 
@@ -282,14 +358,27 @@
           does not predict future results.
         </p>
         <p>
-          Any annuity figures shown are illustrative only. Annuity guarantees, including lifetime income,
-          are backed solely by the claims-paying ability of the issuing insurer. Product availability, payouts,
-          fees, surrender charges, and tax treatment vary.
+          Tax and IRMAA figures are estimates. Tax law, Medicare premiums, and IRMAA brackets change.
+          This illustration does not calculate your tax return, and it does not include wages, deductions, or every income source.
+          Years before retirement do not include earned income, so early Medicare IRMAA may be understated.
         </p>
         <p>
-          This is not tax, legal, or investment advice. Consult a licensed insurance professional and, where
-          appropriate, a tax or legal advisor before making a decision. Social Security estimates should be
-          confirmed with the Social Security Administration.
+          Any annuity figures shown are illustrative only. Annuity guarantees, including lifetime income,
+          are backed solely by the claims-paying ability of the issuing insurer. Product availability, payouts,
+          fees, surrender charges, and tax treatment vary. For a non-qualified annuity, only the earnings portion
+          of payments is generally taxable, using an exclusion ratio. Actual taxation depends on the contract and your situation.
+        </p>
+        <p>
+          Policy loans reduce cash value and the death benefit. If a policy lapses or is surrendered with a loan outstanding,
+          the loan can become taxable. This illustration assumes the policy stays in force and is not a modified endowment contract.
+          Loans are generally not treated as income only while those conditions hold.
+        </p>
+        <p>
+          Roth conversions can raise taxable income in the conversion year. This illustration does not model the tax paid on a conversion.
+        </p>
+        <p>
+          This is not tax, legal, or investment advice. Consult a tax professional, and a licensed insurance professional,
+          before making a decision. Social Security estimates should be confirmed with the Social Security Administration.
         </p>
         <p class="privacy-note">Nothing you type here is stored or sent to a server. The math runs in your browser.</p>
       </footer>

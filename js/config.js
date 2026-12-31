@@ -2,8 +2,11 @@
  * Heather's calculator settings
  * --------------------------------
  * Edit this one block to brand the calculator and connect the booking button.
- * Save the file, then refresh the page. No other files need to change for
- * name, phone, booking link, colors, or logo.
+ * Save the file, then refresh the page.
+ *
+ * Yearly updates:
+ *   irmaa.year, irmaa tables, and the source note should be replaced when CMS
+ *   publishes the next Medicare premium year.
  *
  * Placeholders to replace before sharing the calculator publicly:
  *   bookingUrl, logoUrl (optional), and any color you want to match.
@@ -31,7 +34,7 @@ window.CALC_CONFIG = {
   ctaHeadline: "Let's close your gap",
   ctaButton: "Book a call",
   ctaSupport:
-    "A conversation can help you review this illustration alongside your full income picture, including guaranteed-income options if they fit your situation.",
+    "A conversation can help you review this illustration alongside your full income picture, including whether any of these ideas fit your situation.",
 
   colors: {
     navy: "#1B3A4B",
@@ -53,7 +56,10 @@ window.CALC_CONFIG = {
     currentAge: 55,
     retirementAge: 67,
     planToAge: 95,
-    currentSavings: 250000,
+    pretaxSavings: 200000,
+    rothSavings: 25000,
+    taxableSavings: 15000,
+    cashValueSavings: 10000,
     annualContribution: 12000,
     preReturnPct: 6,
     postReturnPct: 4.5,
@@ -61,7 +67,69 @@ window.CALC_CONFIG = {
     ssMonthly: 2200,
     pensionMonthly: 0,
     inflationPct: 3,
-    annuityAllocationPct: 40,
+    filingStatus: "single",
+    annuityAllocationPct: 0,
+  },
+
+  /**
+   * Calendar year used to estimate birth year from current age.
+   * Birth year sets the required-minimum-distribution age under SECURE 2.0.
+   */
+  illustrationYear: 2026,
+  medicareAge: 65,
+  irmaaLookbackYears: 2,
+
+  /**
+   * Simplified tax shares used only for the MAGI illustration.
+   * Up to 85% of Social Security can be taxable. Taxable-account withdrawals
+   * are treated as partly gain. These are estimates, not a tax calculation.
+   */
+  ssTaxableShare: 0.85,
+  taxableGainShare: 0.4,
+
+  /**
+   * 2027 Medicare IRMAA figures published by CMS on November 17, 2026,
+   * and matching SSA POMS HI 01101.020.
+   * Sources:
+   *   https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles
+   *   https://secure.ssa.gov/poms.nsf/lnx/0601101020
+   * Thresholds are MAGI. partB and partD are the monthly IRMAA amounts only,
+   * not the standard Part B premium or the Part D plan premium.
+   * The top tier applies at or above magiAtOrAbove.
+   */
+  irmaa: {
+    year: 2027,
+    source:
+      "CMS 2027 Medicare Parts A & B Premiums and Deductibles fact sheet, November 17, 2026, and SSA POMS HI 01101.020.",
+    standardPartB: 209.4,
+    single: [
+      { magiOver: 112000, magiAtOrBelow: 141000, partB: 83.7, partD: 15.4 },
+      { magiOver: 141000, magiAtOrBelow: 177000, partB: 209.4, partD: 39.7 },
+      { magiOver: 177000, magiAtOrBelow: 212000, partB: 335.0, partD: 64.0 },
+      { magiOver: 212000, magiBelow: 500000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 500000, partB: 502.4, partD: 96.4 },
+    ],
+    marriedJoint: [
+      { magiOver: 224000, magiAtOrBelow: 282000, partB: 83.7, partD: 15.4 },
+      { magiOver: 282000, magiAtOrBelow: 354000, partB: 209.4, partD: 39.7 },
+      { magiOver: 354000, magiAtOrBelow: 424000, partB: 335.0, partD: 64.0 },
+      { magiOver: 424000, magiBelow: 750000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 750000, partB: 502.4, partD: 96.4 },
+    ],
+  },
+
+  /**
+   * IRS Uniform Lifetime Table, 26 CFR 1.401(a)(9)-9 and Publication 590-B.
+   * Used for the required minimum distribution illustration.
+   */
+  uniformLifetime: {
+    72: 27.4, 73: 26.5, 74: 25.5, 75: 24.6, 76: 23.7, 77: 22.9, 78: 22.0,
+    79: 21.1, 80: 20.2, 81: 19.4, 82: 18.5, 83: 17.7, 84: 16.8, 85: 16.0,
+    86: 15.2, 87: 14.4, 88: 13.7, 89: 12.9, 90: 12.2, 91: 11.5, 92: 10.8,
+    93: 10.1, 94: 9.5, 95: 8.9, 96: 8.4, 97: 7.8, 98: 7.3, 99: 6.8,
+    100: 6.4, 101: 6.0, 102: 5.6, 103: 5.2, 104: 4.9, 105: 4.6, 106: 4.3,
+    107: 4.1, 108: 3.9, 109: 3.7, 110: 3.5, 111: 3.4, 112: 3.3, 113: 3.1,
+    114: 3.0, 115: 2.9, 116: 2.8, 117: 2.7, 118: 2.5, 119: 2.3, 120: 2.0,
   },
 
   /**
