@@ -348,51 +348,83 @@
     return "$" + Math.round(value);
   }
 
-  function renderPain(focus, planToAge) {
+  function monthlyFromSavings(result, focus) {
+    var guaranteed =
+      result.input.ssMonthly +
+      result.input.pensionMonthly +
+      (focus.annuityMonthlyToday || 0) +
+      (focus.nonqualifiedAnnualIncome ? focus.nonqualifiedAnnualIncome / 12 : 0);
+    return Math.max(0, result.input.desiredMonthlyIncome - guaranteed);
+  }
+
+  function renderPain(result, focus, planToAge) {
     var gapCard = $("pain-gap-card");
     var ageCard = $("pain-age-card");
-    if (focus.monthlyGapToday > 0.5) {
+    var fromSavings = monthlyFromSavings(result, focus);
+
+    if (fromSavings > 0.5) {
       gapCard.classList.remove("is-covered");
       $("pain-gap").textContent =
-        "About " + formatMoney(focus.monthlyGapToday) + " of every month's income could be uncovered.";
+        formatMoney(fromSavings) +
+        " of the monthly income you want isn't guaranteed. It has to come from your savings.";
+      $("pain-gap-note").textContent = "What would you cut if the market dropped the year you retire?";
     } else {
       gapCard.classList.add("is-covered");
       $("pain-gap").textContent =
-        "Under these assumptions, estimated monthly income could be covered through age " + planToAge + ".";
+        "The monthly income you want could be covered by Social Security, pension, and any illustrated lifetime income.";
+      $("pain-gap-note").textContent = "How much of your retirement income would you want guaranteed?";
     }
 
     if (focus.lasts) {
       ageCard.classList.add("is-covered");
-      $("pain-age").textContent = "Your savings could last through age " + planToAge + ".";
+      $("pain-age").textContent =
+        "Your savings could last through age " +
+        planToAge +
+        ". About " +
+        formatMoney(fromSavings) +
+        " a month would still depend on your savings and the market.";
+      $("pain-age-note").textContent = "How long would you want your money to last?";
     } else if (focus.depletionAge) {
       ageCard.classList.remove("is-covered");
       $("pain-age").textContent = "Your savings could run out at age " + focus.depletionAge + ".";
+      $("pain-age-note").textContent = "How long would you want your money to last?";
     } else {
       ageCard.classList.remove("is-covered");
-      $("pain-age").textContent = "Your savings could run out before the plan-to age.";
+      $("pain-age").textContent = "Your savings could run out before age " + planToAge + ".";
+      $("pain-age-note").textContent = "How long would you want your money to last?";
     }
 
-    $("pain-total").textContent =
-      "About " + formatMoney(focus.totalShortfallToday) + " of retirement income could be uncovered in total.";
+    if (focus.totalShortfallToday > 0.5) {
+      $("pain-total-card").classList.remove("is-covered");
+      $("pain-total").textContent =
+        "After that, you could be about " + formatMoney(focus.totalShortfallToday) + " short.";
+      $("pain-total-note").textContent =
+        "That estimated shortfall is the income savings could no longer supply through age " + planToAge + ", in today’s dollars.";
+    } else {
+      $("pain-total-card").classList.add("is-covered");
+      $("pain-total").textContent =
+        "Under these estimates, savings could keep supplying that income through age " + planToAge + ".";
+      $("pain-total-note").textContent = "A different return or a longer life could change that picture.";
+    }
 
     var irmaaTotal = focus.irmaa.totalToday;
     var peak = focus.irmaa.peakYear;
     if (irmaaTotal > 0.5) {
       $("pain-irmaa-card").classList.remove("is-covered");
       $("pain-irmaa").textContent =
-        "You could pay about " + formatMoney(irmaaTotal) + " in extra Medicare premiums (IRMAA) over retirement.";
+        "You could pay about " + formatMoney(irmaaTotal) + " in extra Medicare premiums.";
       $("pain-irmaa-note").textContent =
-        "Estimated, in today’s dollars. The highest illustrated year is about " +
+        "IRMAA is a Medicare surcharge for higher incomes. This estimate is in today’s dollars. The highest illustrated year is about " +
         formatMoney(peak.yearlyTotal) +
-        " a year, in " +
-        tierLabel(peak.tier) +
-        ". IRMAA uses income from two years earlier.";
+        " a year. The surcharge uses income from two years earlier.";
     } else {
       $("pain-irmaa-card").classList.add("is-covered");
       $("pain-irmaa").textContent =
-        "Under these estimates, extra Medicare premiums (IRMAA) could be about $0 over retirement.";
+        "Under these estimates, extra Medicare premiums could be about $0 over retirement.";
       $("pain-irmaa-note").textContent =
-        "This estimate uses the " + focus.irmaa.year + " brackets and the income illustrated here. Actual premiums can differ.";
+        "IRMAA is a Medicare surcharge for higher incomes. This estimate uses the " +
+        focus.irmaa.year +
+        " brackets and the income illustrated here. Actual premiums can differ.";
     }
   }
 
@@ -405,21 +437,19 @@
   function strategyDifference(baseline, strategy) {
     var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
     var incomeDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
-    return (
-      "Compared with doing nothing, estimated IRMAA over retirement is " +
-      signedMoney(irmaaDelta) +
-      " (" +
-      formatMoney(strategy.irmaa.totalToday) +
-      " versus " +
-      formatMoney(baseline.irmaa.totalToday) +
-      "), and estimated uncovered retirement income is " +
-      signedMoney(incomeDelta) +
-      " (" +
-      formatMoney(strategy.totalShortfallToday) +
-      " versus " +
-      formatMoney(baseline.totalShortfallToday) +
-      ")."
-    );
+    var surcharge =
+      Math.abs(irmaaDelta) < 0.5
+        ? "Your estimated Medicare surcharge stays about the same."
+        : irmaaDelta > 0
+          ? "Lowers your estimated Medicare surcharge by about " + formatMoney(irmaaDelta) + "."
+          : "Raises your estimated Medicare surcharge by about " + formatMoney(Math.abs(irmaaDelta)) + ".";
+    var shortfall =
+      Math.abs(incomeDelta) < 0.5
+        ? "The estimated shortfall after savings run out stays about the same."
+        : incomeDelta > 0
+          ? "The estimated shortfall after savings run out is about " + formatMoney(incomeDelta) + " lower."
+          : "The estimated shortfall after savings run out is about " + formatMoney(Math.abs(incomeDelta)) + " higher.";
+    return surcharge + " " + shortfall;
   }
 
   function neitherHelps(baseline, strategy) {
@@ -436,26 +466,25 @@
     var share = Math.round(strategies.sampleAnnuityAllocation * 100);
 
     $("strategy-annuity").textContent =
-      "This illustration places " +
+      "More of your income becomes guaranteed for life. This illustration places " +
       share +
-      "% of investable savings into a hypothetical lifetime income annuity. " +
+      "% of savings into a hypothetical lifetime income annuity. " +
       strategyDifference(baseline, annuity) +
       " Payments from pre-tax savings are illustrated as taxable. This is not a quote." +
       (neitherHelps(baseline, annuity)
-        ? " For these numbers, this sample annuity illustration does not change estimated IRMAA or uncovered income."
+        ? " For these numbers, this sample annuity illustration does not change the estimated Medicare surcharge or the shortfall."
         : "");
 
     var nq = strategies.nonqualified;
     if (nq.nonqualifiedPremium > 0) {
       $("strategy-nq").textContent =
-        "This illustration places taxable savings into a non-qualified annuity at retirement. " +
-        "Only the earnings portion of each payment is generally taxable. About " +
+        "Only the earnings part of each payment is generally taxable. This illustration places taxable savings into a non-qualified annuity. About " +
         Math.round((1 - nq.nonqualifiedExclusionRatio) * 100) +
-        "% of the illustrated payment is that earnings portion, using an exclusion ratio. " +
+        "% of the illustrated payment is that earnings part. " +
         strategyDifference(baseline, nq) +
         " Tax rules and contract terms vary." +
         (neitherHelps(baseline, nq)
-          ? " For these numbers, the exclusion-ratio illustration does not change estimated IRMAA or uncovered income."
+          ? " For these numbers, this illustration does not change the estimated Medicare surcharge or the shortfall."
           : "");
     } else {
       $("strategy-nq").textContent =
@@ -480,9 +509,12 @@
         ? "About " + formatMoney(wholeLife.wholeLifeFunded) + " is illustrated as added to cash value, after an estimated funding tax of about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
         : "") +
       strategyDifference(baseline, wholeLife) +
+      (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
+        ? " The upfront tax and the money moved into the policy can mean less total income later."
+        : "") +
       " Loans reduce cash value and the death benefit, and can become taxable if the policy lapses." +
       (neitherHelps(baseline, wholeLife)
-        ? " For these numbers, the policy-loan illustration does not lower estimated IRMAA or uncovered income."
+        ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
         : "");
 
     var roth = strategies.roth;
@@ -490,7 +522,7 @@
       $("strategy-roth").textContent =
         "Roth conversions are illustrated only in the years before the Medicare lookback, which starts two years before Medicare. " +
         (result.input.currentAge >= 63
-          ? "At the current age entered, that conversion window has already passed, so this illustration does not change estimated IRMAA or uncovered income."
+          ? "At the current age entered, that conversion window has already passed, so this illustration does not change the estimated Medicare surcharge or the shortfall."
           : "These numbers do not leave room for an illustrated conversion before that window, so the estimated result does not change.") +
         " Conversion taxes are not a recommendation, and a tax professional should review any conversion.";
     } else {
@@ -505,9 +537,11 @@
         Math.round(result.input.rules.conversionTaxRate * 100) +
         "%. " +
         strategyDifference(baseline, roth) +
-        " A conversion can raise tax in the conversion year." +
+        (roth.totalShortfallToday > baseline.totalShortfallToday + 0.5
+          ? " The upfront conversion tax can mean less total income later."
+          : " A conversion can raise tax in the conversion year.") +
         (neitherHelps(baseline, roth)
-          ? " For these numbers, the conversion illustration does not lower estimated IRMAA or uncovered income."
+          ? " For these numbers, the conversion illustration does not lower the estimated Medicare surcharge or the shortfall."
           : "");
     }
   }
@@ -521,12 +555,12 @@
 
     results.hidden = false;
     showErrors([]);
-    renderPain(focus, planToAge);
+    renderPain(result, focus, planToAge);
     renderStrategies(result);
 
     var keepBits = [];
     if (focus.totalShortfallToday > 0.5) {
-      keepBits.push("about " + formatMoney(focus.totalShortfallToday) + " of uncovered retirement income");
+      keepBits.push("a shortfall of about " + formatMoney(focus.totalShortfallToday) + " after savings run out");
     }
     if (focus.irmaa.totalToday > 0.5) {
       keepBits.push("about " + formatMoney(focus.irmaa.totalToday) + " of estimated extra Medicare premiums");
@@ -552,14 +586,18 @@
     $("annuity-premium").textContent = formatMoney(scenario.annuityPremium);
     $("annuity-income").textContent = formatMoney(scenario.annuityMonthlyIncome) + " / month at retirement";
 
-    $("compare-without-gap").textContent = "Monthly gap: " + formatMoney(baseline.monthlyGapToday);
+    $("compare-without-gap").textContent =
+      "Monthly income that has to come from savings: " + formatMoney(monthlyFromSavings(result, baseline));
     $("compare-without-age").textContent = "Savings could run out: " + lastsText(baseline, planToAge);
-    $("compare-without-shortfall").textContent = "Total shortfall: " + formatMoney(baseline.totalShortfallToday);
+    $("compare-without-shortfall").textContent =
+      "Shortfall after savings run out: " + formatMoney(baseline.totalShortfallToday);
     $("compare-without-irmaa").textContent = "Estimated IRMAA over retirement: " + formatMoney(baseline.irmaa.totalToday);
 
-    $("compare-with-gap").textContent = "Monthly gap: " + formatMoney(scenario.monthlyGapToday);
+    $("compare-with-gap").textContent =
+      "Monthly income that has to come from savings: " + formatMoney(monthlyFromSavings(result, scenario));
     $("compare-with-age").textContent = "Savings could run out: " + lastsText(scenario, planToAge);
-    $("compare-with-shortfall").textContent = "Total shortfall: " + formatMoney(scenario.totalShortfallToday);
+    $("compare-with-shortfall").textContent =
+      "Shortfall after savings run out: " + formatMoney(scenario.totalShortfallToday);
     $("compare-with-irmaa").textContent = "Estimated IRMAA over retirement: " + formatMoney(scenario.irmaa.totalToday);
 
     $("results-lead").textContent =
