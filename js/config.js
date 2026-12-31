@@ -6,7 +6,8 @@
  * name, phone, booking link, colors, or logo.
  *
  * Placeholders to replace before sharing the calculator publicly:
- *   bookingUrl, phone, phoneTel, logoUrl (optional), and any color you want to match.
+ *   bookingUrl, logoUrl (optional), and any color you want to match.
+ * Leave phone and phoneTel empty to hide the call button.
  */
 window.CALC_CONFIG = {
   agentName: "Heather",
@@ -17,9 +18,11 @@ window.CALC_CONFIG = {
   // Example: "https://calendly.com/your-name/retirement-review"
   bookingUrl: "https://YOUR-BOOKING-LINK.example",
 
-  // Shown on the page. Leave phoneTel as digits and a leading + if you use one.
-  phone: "(555) 010-0148",
-  phoneTel: "+15550100148",
+  // Leave both empty to hide the call button.
+  // To show it later, set phone to the display number, for example "(555) 010-0148",
+  // and phoneTel to the dialable number, digits with a leading + if needed, for example "+15550100148".
+  phone: "",
+  phoneTel: "",
 
   // Optional. Leave blank to use the built-in monogram.
   // Use a full https URL, or a path relative to this site such as "assets/logo.svg".

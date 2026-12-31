@@ -16,7 +16,7 @@ Edit **`js/config.js`**. That one file holds:
 - Starting values
 - Illustrative annuity payout rates by age
 
-Replace the placeholder booking link and phone before sharing the calculator publicly.
+Replace the placeholder booking link before sharing the calculator publicly. The call button stays hidden while `phone` and `phoneTel` are empty.
 
 ## Run locally
 
