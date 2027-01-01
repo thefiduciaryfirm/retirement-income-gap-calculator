@@ -71,14 +71,14 @@ img {
   width: min(1080px, calc(100% - 24px));
   margin: 0 auto;
   min-height: 76px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   padding: 10px 0;
 }
 
 .site-home {
+  flex: 0 0 auto;
   color: var(--navy);
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -94,10 +94,10 @@ img {
 }
 
 .site-logo-link {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .site-logo-link:focus,
@@ -109,7 +109,8 @@ img {
 }
 
 .site-book {
-  justify-self: end;
+  margin-left: auto;
+  flex: 0 0 auto;
   min-height: 42px;
   padding: 8px 16px;
   white-space: nowrap;
@@ -145,7 +146,8 @@ img {
 
 .brand-logo {
   display: block;
-  width: 148px;
+  width: min(148px, 36vw);
+  max-width: 100%;
   height: auto;
   border-radius: 0;
   background: transparent;
@@ -1007,30 +1009,38 @@ td:first-child {
 
 @media (max-width: 719px) {
   .site-header-inner {
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      "home book"
-      "logo logo";
-    gap: 8px 12px;
-    min-height: 0;
-    padding: 10px 0 12px;
+    gap: 8px;
+    min-height: 64px;
+    padding: 8px 0;
   }
 
   .site-home {
-    grid-area: home;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
   }
 
   .site-book {
-    grid-area: book;
-  }
-
-  .site-logo-link {
-    grid-area: logo;
-    justify-self: center;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.92rem;
   }
 
   .brand-logo {
-    width: min(210px, 72vw);
+    width: min(132px, 34vw);
+  }
+}
+
+@media (max-width: 359px) {
+  .site-header-inner {
+    gap: 6px;
+  }
+
+  .brand-logo {
+    width: min(108px, 32vw);
+  }
+
+  .site-book {
+    padding: 8px 10px;
   }
 }
 
