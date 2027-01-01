@@ -276,6 +276,8 @@
         irmaaLookbackYears: config.irmaaLookbackYears,
       ssTaxableShare: config.ssTaxableShare,
       taxableGainShare: config.taxableGainShare,
+      retirementIncomeTaxRate: config.retirementIncomeTaxRate,
+      capitalGainsTaxRate: config.capitalGainsTaxRate,
       conversionTaxRate: config.conversionTaxRate,
       wholeLifeTaxRate: config.wholeLifeTaxRate,
       wholeLifePretaxShare: config.wholeLifePretaxShare,
@@ -444,8 +446,12 @@
     var guaranteed =
       result.input.ssMonthly +
       result.input.pensionMonthly +
-      (focus.annuityMonthlyToday || 0) +
-      (focus.nonqualifiedAnnualIncome ? focus.nonqualifiedAnnualIncome / 12 : 0);
+      (focus.annuitySpendableMonthlyToday != null ? focus.annuitySpendableMonthlyToday : focus.annuityMonthlyToday || 0) +
+      (focus.nonqualifiedSpendableAnnual != null
+        ? focus.nonqualifiedSpendableAnnual / 12
+        : focus.nonqualifiedAnnualIncome
+          ? focus.nonqualifiedAnnualIncome / 12
+          : 0);
     return Math.max(0, result.input.desiredMonthlyIncome - guaranteed);
   }
 
@@ -603,7 +609,8 @@
     var shortfallDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
     var irmaaMoved = Math.abs(irmaaDelta) >= 0.5;
     var shortfallMoved = Math.abs(shortfallDelta) >= 0.5;
-    if ((irmaaDelta > 0.5 && shortfallDelta < -0.5) || (irmaaDelta < -0.5 && shortfallDelta > 0.5) || (irmaaMoved && shortfallMoved)) {
+    var bothImprove = irmaaDelta > 0.5 && shortfallDelta > 0.5;
+    if (irmaaMoved && shortfallMoved && !bothImprove) {
       return (
         "In this illustration, the estimated Medicare surcharge is " +
         changePhrase(irmaaDelta, "lower", "higher") +
@@ -743,7 +750,7 @@
         (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
           ? "The upfront tax and the money moved into the policy can mean less total income later. "
           : "") +
-        "This illustration assumes the policy stays in force and is not a modified endowment contract. Policy loans are generally not counted as income only while those conditions hold. Many whole life policies require premiums to continue after retirement; this illustration stops premiums at retirement for simplicity. Policy loans accrue interest, which this illustration does not deduct separately. This is not a quote." +
+        "This illustration assumes the policy stays in force and is not a modified endowment contract. Policy loans are generally not counted as income only while those conditions hold. Many whole life policies require premiums to continue after retirement; this illustration stops premiums at retirement for simplicity. Policy loans accrue interest, which this illustration does not deduct separately. This illustration does not include the policy's death benefit or any value from cash value not declining when markets fall. This is not a quote." +
         (neitherHelps(baseline, wholeLife)
           ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
           : "")
@@ -928,7 +935,32 @@
     });
   }
 
+  function isAppleTouchBrowser() {
+    var ua = navigator.userAgent || "";
+    if (/iP(hone|ad|od)/.test(ua)) return true;
+    return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+
+  function openPrintableReport(html) {
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var opened = null;
+    try {
+      opened = window.open(url, "_blank");
+    } catch (err) {
+      opened = null;
+    }
+    if (!opened) window.location.assign(url);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 60000);
+  }
+
   function downloadReport(html) {
+    if (isAppleTouchBrowser()) {
+      openPrintableReport(html);
+      return;
+    }
     var blob = new Blob([html], { type: "text/html" });
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
@@ -943,6 +975,10 @@
   }
 
   function printReport(html) {
+    if (isAppleTouchBrowser()) {
+      openPrintableReport(html);
+      return;
+    }
     var frame = document.createElement("iframe");
     frame.setAttribute("title", "Printable retirement report");
     frame.style.position = "fixed";
