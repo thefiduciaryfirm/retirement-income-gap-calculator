@@ -576,17 +576,15 @@ test("whole life charges are higher in early years and cash value grows at the c
     rules: {
       wholeLifeTaxRate: 0,
       wholeLifeCreditRate: 0.04,
-      wholeLifeEarlyChargeRate: 0.4,
-      wholeLifeLaterChargeRate: 0.1,
-      wholeLifeEarlyChargeYears: 1,
+      wholeLifePremiumReductionByYear: [0.3, 0.15, 0.1, 0.1, 0.1, 0.05],
     },
   };
   var result = calc.project(base(shared));
   // Two funding years, $5,000 premium each year, no tax.
-  // Year 1 charge 40% credits $3,000. Year 2 charge 10% credits $4,500.
+  // Year 1 reduction 30% credits $3,500. Year 2 reduction 15% credits $4,250.
   assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifePremiumTotal), 10000);
-  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeChargeTotal), 2500);
-  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeFunded), 7500);
+  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeChargeTotal), 2250);
+  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeFunded), 7750);
 
   var baseline = calc.project(
     base(
@@ -609,4 +607,16 @@ test("whole life charges are higher in early years and cash value grows at the c
     )
   );
   assert.equal(calc.roundMoney(marketCash.baseline.savingsAtRetirement), 13310);
+});
+
+test("PUA-heavy whole life cash value follows the published year-by-year premium schedule", function () {
+  var rows = calc.illustratePuaCashValue(10000, 8, 0.0425, [0.3, 0.15, 0.1, 0.1, 0.1, 0.05]);
+  var expected = [0.73, 0.82, 0.89, 0.93, 0.96];
+  expected.forEach(function (ratio, index) {
+    assert.ok(Math.abs(rows[index].ratio - ratio) < 0.015, "year " + (index + 1) + " ratio " + rows[index].ratio);
+  });
+  assert.ok(rows[5].ratio < 1.02);
+  assert.ok(rows[6].ratio >= 1);
+  assert.ok(rows[0].ratio < rows[1].ratio);
+  assert.ok(rows[4].ratio < 1);
 });

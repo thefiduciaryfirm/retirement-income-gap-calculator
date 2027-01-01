@@ -103,26 +103,28 @@ window.CALC_CONFIG = {
    * Conversion and whole-life funding use the tax rate only to estimate cash
    * left after tax. They are not a tax calculation.
    *
-   * Whole life cash value uses a simplified policy model, not a carrier illustration:
-   * - wholeLifeCreditRate: 4% sample crediting/dividend rate. Dividends are not guaranteed.
-   *   This is separate from the investment returns entered on the page.
-   * - wholeLifeEarlyChargeRate: 40% of each illustrated premium in the first 5 policy years
-   *   is treated as policy costs and charges, so that share does not become cash value.
-   * - wholeLifeLaterChargeRate: 10% of each later illustrated premium is treated as ongoing
-   *   policy costs and charges.
-   * - wholeLifeEarlyChargeYears: 5. Early-year drag is higher because acquisition costs,
-   *   insurance charges, and cash-value buildup are typically heavier at the start.
-   * Existing cash value entered on the page grows at the crediting rate. The charge rates
-   * apply to newly illustrated premiums. Actual policy costs, charges, and dividends vary
-   * by carrier, product, age, health, and premium, and require underwriting.
+   * Whole life cash value uses a simplified paid-up additions (PUA-heavy) model,
+   * not a carrier illustration:
+   * - wholeLifeCreditRate: 4.25% sample crediting/dividend rate. Non-guaranteed.
+   *   Based on published PUA-heavy illustrations showing roughly 3.5-4.1% long-term
+   *   IRR on current dividends. Separate from the investment returns entered on the page.
+   * - wholeLifePremiumReductionByYear: share of each illustrated premium that does not
+   *   become cash value. Index 0 is policy year 1. The last value continues for later years.
+   *   Year 1: 30%, year 2: 15%, years 3-5: 10%, year 6 onward: 5%.
+   *   These are fitted estimates from published PUA-heavy illustrations
+   *   (Insurance and Estate Strategies, Apr 2024; The Insurance Pro Blog), not actual
+   *   carrier charges. With the 4.25% crediting rate, the schedule is meant to produce
+   *   cash value of roughly 73%, 82%, 89%, 93%, and 96% of cumulative premiums in
+   *   policy years 1-5, with breakeven around year 7.
+   * Existing cash value entered on the page grows at the crediting rate. The premium
+   * reductions apply to newly illustrated premiums. Actual policy costs, charges, and
+   * dividends vary by carrier, product, age, health, and premium, and require underwriting.
    */
   conversionTaxRate: 0.24,
   wholeLifeTaxRate: 0.24,
   wholeLifePretaxShare: 0.15,
-  wholeLifeCreditRate: 0.04,
-  wholeLifeEarlyChargeRate: 0.4,
-  wholeLifeLaterChargeRate: 0.1,
-  wholeLifeEarlyChargeYears: 5,
+  wholeLifeCreditRate: 0.0425,
+  wholeLifePremiumReductionByYear: [0.3, 0.15, 0.1, 0.1, 0.1, 0.05],
   sampleAnnuityAllocation: 0.4,
 
   /**

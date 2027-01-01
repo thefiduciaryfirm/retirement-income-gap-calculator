@@ -19,7 +19,7 @@ Edit **`js/config.js`**. That one file holds:
 - Illustrative annuity payout rates by age
 - Medicare IRMAA year, brackets, and surcharge amounts, including the married-filing-separately schedule
 - IRS Uniform Lifetime Table factors used for required distributions
-- Sample strategy assumptions, including conversion tax rate, the share of pre-tax savings illustrated as whole life funding, the whole life crediting rate, and the early-year and later-year policy charge rates
+- Sample strategy assumptions, including conversion tax rate, the share of pre-tax savings illustrated as whole life funding, the whole life crediting rate, and the year-by-year paid-up additions premium reduction schedule
 - Privacy policy URL, left empty until a policy page is available
 
 When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
@@ -100,4 +100,4 @@ See the “How this illustration works” section on the page. In short: annual 
 
 The payout rates in `js/config.js` are sample figures for education. They are not quotes.
 
-Whole life cash value is a simplified illustration. The default sample crediting rate is 4%. In the first 5 policy years, 40% of each illustrated premium is treated as policy costs and charges. After that, 10% is treated as ongoing charges. These defaults are educational assumptions, not a carrier illustration. Dividends are not guaranteed.
+Whole life cash value is a simplified paid-up additions illustration. The default sample crediting rate is 4.25%, which is not guaranteed. The premium reduction schedule is 30% in policy year 1, 15% in year 2, 10% in years 3-5, and 5% from year 6 onward. Those reductions are fitted estimates from published PUA-heavy illustrations (Insurance and Estate Strategies, Apr 2024; The Insurance Pro Blog), not actual carrier charges.

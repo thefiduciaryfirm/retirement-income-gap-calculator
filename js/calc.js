@@ -11,8 +11,8 @@
  * 4. Remaining spending need is withdrawn in a disclosed order. Cash-value amounts
  *    are illustrated as policy loans used for spending and are not added to MAGI.
  *    Cash value grows at a separate crediting rate. Illustrated whole life funding
- *    applies higher policy charges in the early policy years, so not every premium
- *    dollar becomes cash value.
+ *    uses a year-by-year premium reduction schedule, so not every premium dollar
+ *    becomes cash value.
  * 5. IRMAA uses estimated MAGI from two years earlier and the published brackets
  *    supplied in the rules. Future brackets are grown with the inflation entered.
  * 6. An annuity illustration moves a chosen share of investable savings into a
@@ -114,6 +114,16 @@
     return rates[ages[ages.length - 1]];
   }
 
+  var DEFAULT_PREMIUM_REDUCTION = [0.3, 0.15, 0.1, 0.1, 0.1, 0.05];
+
+  function premiumReductionSchedule(raw) {
+    var source = Array.isArray(raw) && raw.length ? raw : DEFAULT_PREMIUM_REDUCTION;
+    return source.map(function (value) {
+      var n = toNumber(value);
+      return Number.isFinite(n) ? clamp(n, 0, 1) : 0;
+    });
+  }
+
   function rulesFrom(raw) {
     var src = (raw && raw.rules) || {};
     return {
@@ -125,10 +135,8 @@
       conversionTaxRate: Number.isFinite(toNumber(src.conversionTaxRate)) ? toNumber(src.conversionTaxRate) : 0.24,
       wholeLifeTaxRate: Number.isFinite(toNumber(src.wholeLifeTaxRate)) ? toNumber(src.wholeLifeTaxRate) : 0.24,
       wholeLifePretaxShare: Number.isFinite(toNumber(src.wholeLifePretaxShare)) ? toNumber(src.wholeLifePretaxShare) : 0.15,
-      wholeLifeCreditRate: Number.isFinite(toNumber(src.wholeLifeCreditRate)) ? toNumber(src.wholeLifeCreditRate) : 0.04,
-      wholeLifeEarlyChargeRate: Number.isFinite(toNumber(src.wholeLifeEarlyChargeRate)) ? clamp(toNumber(src.wholeLifeEarlyChargeRate), 0, 1) : 0.4,
-      wholeLifeLaterChargeRate: Number.isFinite(toNumber(src.wholeLifeLaterChargeRate)) ? clamp(toNumber(src.wholeLifeLaterChargeRate), 0, 1) : 0.1,
-      wholeLifeEarlyChargeYears: Number.isFinite(toNumber(src.wholeLifeEarlyChargeYears)) ? Math.max(0, Math.round(toNumber(src.wholeLifeEarlyChargeYears))) : 5,
+      wholeLifeCreditRate: Number.isFinite(toNumber(src.wholeLifeCreditRate)) ? toNumber(src.wholeLifeCreditRate) : 0.0425,
+      wholeLifePremiumReductionByYear: premiumReductionSchedule(src.wholeLifePremiumReductionByYear),
       sampleAnnuityAllocation: Number.isFinite(toNumber(src.sampleAnnuityAllocation)) ? toNumber(src.sampleAnnuityAllocation) : 0.4,
       irmaa: src.irmaa || DEFAULT_IRMAA,
       uniformLifetime: src.uniformLifetime || DEFAULT_UNIFORM_LIFETIME,
@@ -308,8 +316,33 @@
   }
 
   function wholeLifeChargeRate(input, policyYear) {
-    if (policyYear <= input.rules.wholeLifeEarlyChargeYears) return input.rules.wholeLifeEarlyChargeRate;
-    return input.rules.wholeLifeLaterChargeRate;
+    var schedule = input.rules.wholeLifePremiumReductionByYear || DEFAULT_PREMIUM_REDUCTION;
+    var index = Math.max(0, Math.round(policyYear) - 1);
+    if (index >= schedule.length) index = schedule.length - 1;
+    return schedule[index];
+  }
+
+  function illustratePuaCashValue(annualPremium, years, creditRate, schedule) {
+    var reductions = premiumReductionSchedule(schedule);
+    var rate = Number.isFinite(creditRate) ? creditRate : 0.0425;
+    var premium = Math.max(0, annualPremium || 0);
+    var cashValue = 0;
+    var cumulativePremiums = 0;
+    var rows = [];
+    var year;
+    for (year = 1; year <= years; year++) {
+      var reduction = reductions[Math.min(year - 1, reductions.length - 1)];
+      cashValue += premium * (1 - reduction);
+      cashValue *= 1 + rate;
+      cumulativePremiums += premium;
+      rows.push({
+        year: year,
+        cashValue: cashValue,
+        cumulativePremiums: cumulativePremiums,
+        ratio: cumulativePremiums > 0 ? cashValue / cumulativePremiums : 0,
+      });
+    }
+    return rows;
   }
 
   function takeFrom(buckets, key, amount) {
@@ -917,6 +950,7 @@
     rmdStartAge: rmdStartAge,
     uniformFactor: uniformFactor,
     exclusionRatio: exclusionRatio,
+    illustratePuaCashValue: illustratePuaCashValue,
     birthYear: function (currentAge, illustrationYear) {
       return (illustrationYear || 2026) - currentAge;
     },
