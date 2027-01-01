@@ -92,7 +92,17 @@
     $("cta-book").textContent = config.ctaButton || "Book a call";
     if ($("lead-book")) $("lead-book").textContent = config.ctaButton || "Book a call";
     if ($("lead-thanks-heading")) {
-      $("lead-thanks-heading").textContent = "Thanks! " + name + " will follow up with you";
+      $("lead-thanks-heading").textContent = "Thanks! Your report is ready.";
+    }
+    if ($("lead-thanks-copy")) {
+      $("lead-thanks-copy").textContent =
+        name + " will follow up with you. Save the report, share it with your spouse, or bring it to your free review.";
+    }
+    if ($("lead-intro")) {
+      $("lead-intro").textContent =
+        "Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and the strategies that could help you keep more of your money. Save it, share it with your spouse, or bring it to your free review with " +
+        name.split(" ")[0] +
+        ".";
     }
     if ($("lead-consent-text")) {
       $("lead-consent-text").textContent =
@@ -638,7 +648,19 @@
 
     renderChart(result);
     latestResult = result;
+    renderLeadPreview(result);
     publishHeight();
+  }
+
+  function renderLeadPreview(result) {
+    var list = $("lead-inside-list");
+    if (!list || !lead || !lead.reportPreview) return;
+    list.innerHTML = lead
+      .reportPreview(result)
+      .map(function (item) {
+        return "<li>" + lead.escapeHtml(item) + "</li>";
+      })
+      .join("");
   }
 
   function currentSnapshot() {
@@ -823,13 +845,13 @@
       downloadReport(latestReportHtml);
 
       if (honey) {
-        showLeadThanks("Your report download should start automatically. You can download or print it again below.");
+        showLeadThanks();
         return;
       }
 
       postLead(payload)
         .then(function () {
-          showLeadThanks("Your report download should start automatically. You can download or print it again below.");
+          showLeadThanks();
         })
         .catch(function () {
           showLeadThanks(

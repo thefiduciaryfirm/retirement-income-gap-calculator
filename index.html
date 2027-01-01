@@ -196,9 +196,13 @@
 
         <aside class="lead-capture" id="lead-capture" aria-labelledby="lead-heading">
           <div id="lead-form-panel">
-            <p class="cta-kicker">Optional report</p>
-            <h3 id="lead-heading">Want your full retirement and Medicare (IRMAA) report?</h3>
-            <p class="lead-intro">The results above stay visible either way. Share your details if you want a one-page copy of this illustration.</p>
+            <p class="cta-kicker">Your report</p>
+            <h3 id="lead-heading">Don't lose these numbers.</h3>
+            <p class="lead-intro" id="lead-intro">Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and the strategies that could help you keep more of your money. Save it, share it with your spouse, or bring it to your free review with Heather.</p>
+            <div class="lead-inside" id="lead-inside">
+              <p class="lead-inside-label">Inside your report:</p>
+              <ul id="lead-inside-list"></ul>
+            </div>
             <form id="lead-form" novalidate>
               <div class="grid two">
                 <div class="field">
@@ -230,12 +234,12 @@
               </label>
               <p class="lead-privacy" id="lead-privacy">Your report is created in this browser. If you submit this form, your contact details and these results are sent to The Fiduciary Firm so Heather can follow up.</p>
               <div class="form-errors" id="lead-errors" role="alert" hidden></div>
-              <button class="btn btn-primary" id="lead-submit" type="submit">Get my report</button>
+              <button class="btn btn-primary" id="lead-submit" type="submit">Send me my report</button>
             </form>
           </div>
           <div id="lead-thanks" hidden>
-            <h3 id="lead-thanks-heading" tabindex="-1">Thanks! Heather Allred will follow up with you</h3>
-            <p id="lead-thanks-copy">Your report download should start automatically. You can download or print it again below.</p>
+            <h3 id="lead-thanks-heading" tabindex="-1">Thanks! Your report is ready.</h3>
+            <p id="lead-thanks-copy">Heather Allred will follow up with you. Save the report, share it with your spouse, or bring it to your free review.</p>
             <div class="lead-thanks-actions">
               <button class="btn btn-secondary lead-light-btn" id="lead-download" type="button">Download report</button>
               <button class="btn btn-secondary lead-light-btn" id="lead-print" type="button">Print report</button>

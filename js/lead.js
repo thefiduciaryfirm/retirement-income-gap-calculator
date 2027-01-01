@@ -220,6 +220,71 @@
     return "<tr><th>" + escapeHtml(label) + "</th><td>" + escapeHtml(value) + "</td></tr>";
   }
 
+  function strategyCouldHelp(baseline, strategy) {
+    if (!baseline || !strategy || !baseline.irmaa || !strategy.irmaa) return false;
+    return (
+      strategy.irmaa.totalToday < baseline.irmaa.totalToday - 0.5 ||
+      strategy.totalShortfallToday < baseline.totalShortfallToday - 0.5
+    );
+  }
+
+  function reportPreview(result) {
+    var input = (result && result.input) || {};
+    var baseline = (result && result.baseline) || {};
+    var focus = input.annuityAllocation > 0 ? result.scenario : baseline;
+    focus = focus || {};
+    var guaranteed =
+      (input.ssMonthly || 0) +
+      (input.pensionMonthly || 0) +
+      (focus.annuityMonthlyToday || 0) +
+      (focus.nonqualifiedAnnualIncome ? focus.nonqualifiedAnnualIncome / 12 : 0);
+    var fromSavings = Math.max(0, (input.desiredMonthlyIncome || 0) - guaranteed);
+    var items = [];
+
+    if (fromSavings > 0.5) {
+      items.push(money(fromSavings) + " a month that isn't guaranteed");
+    } else {
+      items.push("Whether the monthly income you want could be covered by guaranteed sources");
+    }
+
+    if (focus.lasts) {
+      items.push("Savings could last through age " + input.planToAge);
+    } else if (focus.depletionAge) {
+      items.push("Savings could run out at age " + focus.depletionAge);
+    } else {
+      items.push("Savings could run out before age " + input.planToAge);
+    }
+
+    var irmaaTotal = focus.irmaa ? focus.irmaa.totalToday : 0;
+    if (irmaaTotal > 0.5) {
+      items.push("About " + money(irmaaTotal) + " in estimated IRMAA over retirement");
+    } else {
+      items.push("Estimated IRMAA could be about $0 over retirement");
+    }
+
+    var strategies = (result && result.strategies) || {};
+    var helpful = [];
+    if (strategyCouldHelp(baseline, strategies.annuity)) helpful.push("lifetime income annuity");
+    if (strategyCouldHelp(baseline, strategies.nonqualified)) helpful.push("non-qualified annuity");
+    if (strategyCouldHelp(baseline, strategies.wholeLife)) helpful.push("whole life cash value");
+    if (strategyCouldHelp(baseline, strategies.roth)) helpful.push("Roth conversions before Medicare");
+
+    if (helpful.length === 1) {
+      items.push("The " + helpful[0] + " illustration could improve these estimated numbers");
+    } else if (helpful.length > 1) {
+      items.push(
+        "These illustrations could improve these estimated numbers: " +
+          helpful.slice(0, -1).join(", ") +
+          ", and " +
+          helpful[helpful.length - 1]
+      );
+    } else {
+      items.push("The strategy illustrations, compared with doing nothing");
+    }
+
+    return items;
+  }
+
   function buildReportHtml(options) {
     var opts = options || {};
     var brand = opts.brandName || "The Fiduciary Firm";
@@ -323,6 +388,7 @@
     buildLeadPayload: buildLeadPayload,
     buildLeadRequest: buildLeadRequest,
     buildReportHtml: buildReportHtml,
+    reportPreview: reportPreview,
     escapeHtml: escapeHtml,
   };
 });

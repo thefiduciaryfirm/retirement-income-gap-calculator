@@ -135,6 +135,38 @@ test("FormSubmit request uses the AJAX JSON headers and skips an empty endpoint"
   assert.equal(skipped.reason, "empty-endpoint");
 });
 
+test("report preview lists the visitor's gap, savings age, IRMAA, and helpful strategies", function () {
+  var items = lead.reportPreview({
+    input: {
+      desiredMonthlyIncome: 10500,
+      ssMonthly: 2900,
+      pensionMonthly: 0,
+      annuityAllocation: 0,
+      planToAge: 95,
+    },
+    baseline: {
+      lasts: false,
+      depletionAge: 94,
+      annuityMonthlyToday: 0,
+      irmaa: { totalToday: 15899 },
+      totalShortfallToday: 167528,
+    },
+    strategies: {
+      annuity: { irmaa: { totalToday: 15899 }, totalShortfallToday: 40610 },
+      nonqualified: { irmaa: { totalToday: 16347 }, totalShortfallToday: 152309 },
+      wholeLife: { irmaa: { totalToday: 12858 }, totalShortfallToday: 243598 },
+      roth: { irmaa: { totalToday: 12912 }, totalShortfallToday: 306810 },
+    },
+  });
+  assert.equal(items[0], "$7,600 a month that isn't guaranteed");
+  assert.equal(items[1], "Savings could run out at age 94");
+  assert.equal(items[2], "About $15,899 in estimated IRMAA over retirement");
+  assert.equal(items[3].includes("lifetime income annuity"), true);
+  assert.equal(items[3].includes("non-qualified annuity"), true);
+  assert.equal(items[3].includes("whole life cash value"), true);
+  assert.equal(items[3].includes("Roth conversions before Medicare"), true);
+});
+
 test("report html includes branding, headlines, strategies, and disclaimers", function () {
   var html = lead.buildReportHtml({
     brandName: "The Fiduciary Firm",
