@@ -27,7 +27,7 @@ window.CALC_CONFIG = {
   homeUrl: "https://www.thefiduciaryfirm.com",
 
   // Browser tab and link-preview title.
-  pageTitle: "Retirement Income & Medicare IRMAA Calculator | The Fiduciary Firm",
+  pageTitle: "Will Your Retirement Savings Last? | The Fiduciary Firm",
 
   // Calendly booking page. Book a call buttons open this in a new tab.
   bookingUrl: "https://calendly.com/thefiduciaryfirm-info",
