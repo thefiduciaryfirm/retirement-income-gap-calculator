@@ -1006,20 +1006,28 @@ td:first-child {
   border-radius: 999px;
   background: #efe6d8;
   overflow: hidden;
+  line-height: 0;
+  font-size: 0;
 }
 
 .irmaa-fill {
   display: block;
-  height: 100%;
+  box-sizing: border-box;
+  height: 14px;
   width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
+  transform: none;
 }
 
 .irmaa-fill.baseline {
   background: var(--gap);
 }
 
-.irmaa-fill.strategy {
+.irmaa-fill.illustration {
   background: var(--good);
 }
 
