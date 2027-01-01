@@ -25,6 +25,12 @@ window.CALC_CONFIG = {
   agentTitle: "Independent annuity and life insurance agent",
   brandName: "The Fiduciary Firm",
 
+  // HOME link in the page header. Opens in the same tab.
+  homeUrl: "https://www.thefiduciaryfirm.com",
+
+  // Browser tab and link-preview title.
+  pageTitle: "Retirement Income & Medicare IRMAA Calculator | The Fiduciary Firm",
+
   // Paste the full booking or contact URL, including https://
   // Example: "https://calendly.com/your-name/retirement-review"
   bookingUrl: "https://YOUR-BOOKING-LINK.example",

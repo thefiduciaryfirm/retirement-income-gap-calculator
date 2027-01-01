@@ -1,6 +1,6 @@
 # Retirement Income Gap Calculator
 
-Embeddable, static calculator for Heather’s Wix site. Visitors enter their own numbers, see an illustrated retirement income gap, and can book a call.
+Standalone static calculator for Heather’s Wix site. Visitors open it as a full page, enter their own numbers, see an illustrated retirement income gap, and can book a call. The page can still sit in an iframe if needed.
 
 The calculator math runs in the browser. Nothing is stored on this site. If a visitor requests the optional report, the contact details and illustration they submit are sent to the configured lead endpoint.
 
@@ -9,6 +9,7 @@ The calculator math runs in the browser. Nothing is stored on this site. If a vi
 Edit **`js/config.js`**. That one file holds:
 
 - Agent name, title, and brand name
+- Home page URL for the header HOME link
 - Booking URL
 - Phone number
 - Logo URL
@@ -45,7 +46,9 @@ In the repository, open **Settings → Pages**. Under **Build and deployment**, 
 
 ## Add it to Wix
 
-The calculator is meant to sit in an iframe. Use the public `https` URL above.
+Heather can link to the public calculator URL from the Wix site and let visitors open it as a full page. The header HOME link returns to `homeUrl` in `js/config.js`.
+
+The calculator can also sit in an iframe. Use the public `https` URL above.
 
 ### Option A: Embed a site
 

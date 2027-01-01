@@ -56,11 +56,20 @@
   function applyBrand() {
     var name = config.agentName || "Heather Allred";
     var brand = config.brandName || "The Fiduciary Firm";
-    document.title = "Retirement Income Gap Calculator | " + brand;
+    document.title = config.pageTitle || "Retirement Income & Medicare IRMAA Calculator | " + brand;
+
+    var homeUrl = (config.homeUrl || "").trim() || "https://www.thefiduciaryfirm.com";
+    document.querySelectorAll(".js-home").forEach(function (link) {
+      link.href = homeUrl;
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+    });
 
     var logo = $("brand-logo");
-    if (config.logoUrl) logo.src = config.logoUrl;
-    logo.alt = brand;
+    if (logo) {
+      if (config.logoUrl) logo.src = config.logoUrl;
+      logo.alt = brand;
+    }
 
     document.querySelectorAll(".js-agent-talk").forEach(function (el) {
       el.textContent = "Talk with " + name;

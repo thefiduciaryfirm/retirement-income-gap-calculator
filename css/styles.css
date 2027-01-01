@@ -51,17 +51,79 @@ img {
   color: #fff;
   padding: 8px 12px;
   border-radius: 8px;
-  z-index: 10;
+  z-index: 30;
 }
 
 .skip-link:focus {
   top: 12px;
 }
 
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 252, 248, 0.96);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(18, 42, 54, 0.06);
+}
+
+.site-header-inner {
+  width: min(1080px, calc(100% - 24px));
+  margin: 0 auto;
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.site-home {
+  color: var(--navy);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.site-home:hover,
+.site-home:focus {
+  color: var(--navy-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.site-logo-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.site-logo-link:focus,
+.site-home:focus,
+.site-book:focus {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: 8px;
+}
+
+.site-book {
+  justify-self: end;
+  min-height: 42px;
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+
 .page {
   width: min(1080px, calc(100% - 24px));
   margin: 0 auto;
-  padding: 16px 0 28px;
+  padding: 20px 0 36px;
+}
+
+#calculator,
+#contact {
+  scroll-margin-top: 96px;
 }
 
 .hero,
@@ -81,18 +143,9 @@ img {
   border-color: transparent;
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #fff;
-}
-
 .brand-logo {
   display: block;
-  width: 168px;
+  width: 148px;
   height: auto;
   border-radius: 0;
   background: transparent;
@@ -892,9 +945,17 @@ td:first-child {
 }
 
 @media (min-width: 720px) {
-  .page {
+  .page,
+  .site-header-inner {
     width: min(1080px, calc(100% - 40px));
-    padding-top: 24px;
+  }
+
+  .page {
+    padding-top: 28px;
+  }
+
+  .site-header-inner {
+    min-height: 84px;
   }
 
   .hero,
@@ -928,7 +989,7 @@ td:first-child {
   }
 
   .brand-logo {
-    width: 220px;
+    width: 196px;
   }
 
   .strategy-wide {
@@ -941,6 +1002,35 @@ td:first-child {
 
   .payout-grid {
     align-items: start;
+  }
+}
+
+@media (max-width: 719px) {
+  .site-header-inner {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "home book"
+      "logo logo";
+    gap: 8px 12px;
+    min-height: 0;
+    padding: 10px 0 12px;
+  }
+
+  .site-home {
+    grid-area: home;
+  }
+
+  .site-book {
+    grid-area: book;
+  }
+
+  .site-logo-link {
+    grid-area: logo;
+    justify-self: center;
+  }
+
+  .brand-logo {
+    width: min(210px, 72vw);
   }
 }
 
