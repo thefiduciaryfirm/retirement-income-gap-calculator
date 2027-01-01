@@ -9,6 +9,15 @@
 
   var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  var PHONE_CONSENT_TEXT =
+    "By checking this box and sharing your phone number, you agree that The Fiduciary Firm and Heather Allred may contact you at that number by phone call or text, including calls or texts made with automated technology, about your results and insurance products. Consent is not a condition of purchase. Message and data rates may apply. You can opt out at any time.";
+
+  var PRIVACY_NOTE =
+    "If you submit this form, your name, contact details, and the numbers and results on this page are sent through a third-party form service (FormSubmit) to The Fiduciary Firm. Heather may contact you about your results and insurance products. If you book a call, your name and email may be filled in on our scheduling page (Calendly).";
+
+  var FIRM_DISCLAIMER =
+    "The Fiduciary Firm does not provide tax or legal advice. None of the information on this site should be considered tax or legal advice. You should consult your tax or legal advisers for information concerning your own specific tax/legal situation. The Fiduciary Firm sells insurance products, we do not offer investment advisory, securities, or comprehensive financial planning services.";
+
   function trim(value) {
     return String(value == null ? "" : value).trim();
   }
@@ -164,6 +173,8 @@
       email: trim(contact.email),
       phone: trim(contact.phone),
       phoneConsent: contact.phone ? (contact.phoneConsent ? "Yes" : "No") : "No phone provided",
+      phoneConsentText: trim(opts.phoneConsentText) || PHONE_CONSENT_TEXT,
+      phoneConsentAt: trim(opts.phoneConsentAt) || trim(contact.phoneConsentAt) || "",
       currentAge: inputs.currentAge,
       retirementAge: inputs.retirementAge,
       planToAge: inputs.planToAge,
@@ -229,14 +240,6 @@
     return "<tr><th>" + escapeHtml(label) + "</th><td>" + escapeHtml(value) + "</td></tr>";
   }
 
-  function strategyCouldHelp(baseline, strategy) {
-    if (!baseline || !strategy || !baseline.irmaa || !strategy.irmaa) return false;
-    return (
-      strategy.irmaa.totalToday < baseline.irmaa.totalToday - 0.5 ||
-      strategy.totalShortfallToday < baseline.totalShortfallToday - 0.5
-    );
-  }
-
   function reportPreview(result) {
     var input = (result && result.input) || {};
     var baseline = (result && result.baseline) || {};
@@ -251,9 +254,9 @@
     var items = [];
 
     if (fromSavings > 0.5) {
-      items.push(money(fromSavings) + " a month that isn't guaranteed");
+      items.push(money(fromSavings) + " a month that would have to come from savings");
     } else {
-      items.push("Whether the monthly income you want could be covered by guaranteed sources");
+      items.push("Whether the monthly income you want could be covered by guaranteed or fixed income");
     }
 
     if (focus.lasts) {
@@ -271,25 +274,7 @@
       items.push("Estimated IRMAA could be about $0 over retirement");
     }
 
-    var strategies = (result && result.strategies) || {};
-    var helpful = [];
-    if (strategyCouldHelp(baseline, strategies.annuity)) helpful.push("lifetime income annuity");
-    if (strategyCouldHelp(baseline, strategies.nonqualified)) helpful.push("non-qualified annuity");
-    if (strategyCouldHelp(baseline, strategies.wholeLife)) helpful.push("whole life cash value");
-    if (strategyCouldHelp(baseline, strategies.roth)) helpful.push("Roth conversions before Medicare");
-
-    if (helpful.length === 1) {
-      items.push("The " + helpful[0] + " illustration could improve these estimated numbers");
-    } else if (helpful.length > 1) {
-      items.push(
-        "These illustrations could improve these estimated numbers: " +
-          helpful.slice(0, -1).join(", ") +
-          ", and " +
-          helpful[helpful.length - 1]
-      );
-    } else {
-      items.push("The strategy illustrations, compared with doing nothing");
-    }
+    items.push("How each illustration compares with doing nothing, including the tradeoffs.");
 
     return items;
   }
@@ -353,7 +338,7 @@
       row("Pre-tax savings", money(inputs.pretaxSavings)) +
       row("Roth savings", money(inputs.rothSavings)) +
       row("Taxable savings", money(inputs.taxableSavings)) +
-      row("Cash value", money(inputs.cashValueSavings)) +
+      row("Life insurance cash value", money(inputs.cashValueSavings)) +
       row("Annual contribution", money(inputs.annualContribution)) +
       row("Desired monthly income", money(inputs.desiredMonthlyIncome)) +
       row("Social Security", money(inputs.ssMonthly)) +
@@ -400,5 +385,8 @@
     buildReportHtml: buildReportHtml,
     reportPreview: reportPreview,
     escapeHtml: escapeHtml,
+    PHONE_CONSENT_TEXT: PHONE_CONSENT_TEXT,
+    PRIVACY_NOTE: PRIVACY_NOTE,
+    FIRM_DISCLAIMER: FIRM_DISCLAIMER,
   };
 });

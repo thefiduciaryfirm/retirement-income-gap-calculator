@@ -106,7 +106,7 @@
       el.hidden = !config.agentTitle;
     });
 
-    $("cta-headline").textContent = config.ctaHeadline || "Let's close your gap";
+    $("cta-headline").textContent = config.ctaHeadline || "Let's review your options together.";
     $("cta-support").textContent =
       config.ctaSupport ||
       "A conversation can help you review this illustration alongside your full income picture.";
@@ -119,28 +119,32 @@
     }
     if ($("lead-thanks-copy")) {
       $("lead-thanks-copy").textContent =
-        name + " will follow up with you. Save the report, share it with your spouse, or bring it to your free review.";
+        name + " will follow up with you. Save the report, share it with your spouse, or bring it to your no-obligation review.";
     }
     if ($("lead-intro")) {
       $("lead-intro").textContent =
-        "Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and the strategies that could help you keep more of your money. Save it, share it with your spouse, or bring it to your free review with " +
+        "Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and how each illustration compares with doing nothing, including the tradeoffs. Save it, share it with your spouse, or bring it to your no-obligation review with " +
         name.split(" ")[0] +
         ".";
     }
     if ($("lead-consent-text")) {
-      $("lead-consent-text").textContent =
-        "By sharing your phone number, you agree that " +
-        brand +
-        " may call or text you about your results. Consent is not a condition of purchase.";
+      $("lead-consent-text").textContent = (lead && lead.PHONE_CONSENT_TEXT) || $("lead-consent-text").textContent;
     }
     if ($("lead-privacy")) {
-      $("lead-privacy").textContent =
-        "Your report is created in this browser. If you submit this form, your contact details and these results are sent to " +
-        brand +
-        " so " +
-        name.split(" ")[0] +
-        " can follow up.";
+      $("lead-privacy").textContent = (lead && lead.PRIVACY_NOTE) || $("lead-privacy").textContent;
     }
+    var privacyUrl = (config.privacyPolicyUrl || "").trim();
+    document.querySelectorAll(".js-privacy-policy").forEach(function (link) {
+      if (privacyUrl) {
+        link.hidden = false;
+        link.href = privacyUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } else {
+        link.hidden = true;
+        link.removeAttribute("href");
+      }
+    });
     var leadBox = $("lead-capture");
     if (leadBox) leadBox.hidden = !(config.leadCapture && config.leadCapture.enabled);
 
@@ -275,6 +279,10 @@
       conversionTaxRate: config.conversionTaxRate,
       wholeLifeTaxRate: config.wholeLifeTaxRate,
       wholeLifePretaxShare: config.wholeLifePretaxShare,
+      wholeLifeCreditRate: config.wholeLifeCreditRate,
+      wholeLifeEarlyChargeRate: config.wholeLifeEarlyChargeRate,
+      wholeLifeLaterChargeRate: config.wholeLifeLaterChargeRate,
+      wholeLifeEarlyChargeYears: config.wholeLifeEarlyChargeYears,
       sampleAnnuityAllocation: config.sampleAnnuityAllocation,
       irmaa: config.irmaa,
       uniformLifetime: config.uniformLifetime,
@@ -319,7 +327,7 @@
     $("share-risk-label").textContent = risk + "%";
     $("share-bar").setAttribute(
       "aria-label",
-      "Guaranteed income " + guaranteed + " percent, at-risk income " + risk + " percent"
+      "Guaranteed or fixed income " + guaranteed + " percent, at-risk income " + risk + " percent"
     );
   }
 
@@ -452,13 +460,13 @@
       gapCard.classList.remove("is-covered");
       $("pain-gap").textContent =
         formatMoney(fromSavings) +
-        " of the monthly income you want isn't guaranteed. It has to come from your savings.";
+        " of the monthly income you want isn't covered by guaranteed or fixed income. It has to come from your savings.";
       $("pain-gap-note").textContent = "What would you cut if the market dropped the year you retire?";
     } else {
       gapCard.classList.add("is-covered");
       $("pain-gap").textContent =
         "The monthly income you want could be covered by Social Security, pension, and any illustrated lifetime income.";
-      $("pain-gap-note").textContent = "How much of your retirement income would you want guaranteed?";
+      $("pain-gap-note").textContent = "How much of your retirement income would you want guaranteed or fixed?";
     }
 
     if (focus.lasts) {
@@ -587,6 +595,28 @@
     );
   }
 
+  function changePhrase(delta, lowerWord, higherWord) {
+    if (Math.abs(delta) < 0.5) return "about the same";
+    return "about " + formatMoney(Math.abs(delta)) + " " + (delta > 0 ? lowerWord : higherWord);
+  }
+
+  function tradeoffHeadline(baseline, strategy, fallback) {
+    var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
+    var shortfallDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
+    var irmaaMoved = Math.abs(irmaaDelta) >= 0.5;
+    var shortfallMoved = Math.abs(shortfallDelta) >= 0.5;
+    if ((irmaaDelta > 0.5 && shortfallDelta < -0.5) || (irmaaDelta < -0.5 && shortfallDelta > 0.5) || (irmaaMoved && shortfallMoved)) {
+      return (
+        "In this illustration, the estimated Medicare surcharge is " +
+        changePhrase(irmaaDelta, "lower", "higher") +
+        ", while the estimated shortfall after savings run out is " +
+        changePhrase(shortfallDelta, "lower", "higher") +
+        "."
+      );
+    }
+    return strategyBenefit(baseline, strategy, fallback);
+  }
+
   function strategyBenefit(baseline, strategy, fallback) {
     var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
     var shortfallDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
@@ -620,13 +650,13 @@
 
   function strategyCardText(prefix) {
     var benefit = $(prefix + "-benefit");
-    var risk = benefit && benefit.parentElement ? benefit.parentElement.querySelector(".strategy-risk") : null;
-    return [benefit, $(prefix), risk, $(prefix + "-details")]
-      .map(function (el) {
-        return el ? el.textContent.trim() : "";
-      })
-      .filter(Boolean)
-      .join(" ");
+    var risks = benefit && benefit.parentElement ? benefit.parentElement.querySelectorAll(".strategy-risk") : [];
+    var parts = [benefit ? benefit.textContent.trim() : "", $(prefix) ? $(prefix).textContent.trim() : ""];
+    Array.prototype.forEach.call(risks, function (risk) {
+      parts.push(risk.textContent.trim());
+    });
+    if ($(prefix + "-details")) parts.push($(prefix + "-details").textContent.trim());
+    return parts.filter(Boolean).join(" ");
   }
 
   function renderStrategies(result) {
@@ -638,7 +668,7 @@
 
     setStrategyCard(
       "strategy-annuity",
-      "Make more of your income guaranteed for life",
+      "Could make more of your income guaranteed for life",
       "This illustration places " +
         share +
         "% of savings into a hypothetical lifetime income annuity, about " +
@@ -692,15 +722,23 @@
         "At " +
         wholeLifeShare +
         "%, about " +
+        formatMoney(wholeLife.wholeLifePremiumTotal || wholeLife.wholeLifeFunded) +
+        " is illustrated as paid toward the policy, and about " +
         formatMoney(wholeLife.wholeLifeFunded) +
-        " is illustrated as added to cash value. Retirement income then comes from policy loans before extra pre-tax withdrawals.";
+        " is illustrated as cash value after costs and charges. Policy loans used for spending then come before extra pre-tax withdrawals.";
     }
     setStrategyCard(
       "strategy-cv",
-      strategyBenefit(baseline, wholeLife, "Use policy loans for retirement income instead of extra pre-tax withdrawals"),
+      tradeoffHeadline(baseline, wholeLife, "Policy loans used for spending could come before extra pre-tax withdrawals"),
       wholeLifeSummary,
       strategyDifference(baseline, wholeLife) +
         " The illustration uses after-tax money. When the slider is above 0%, taxable savings are also illustrated as moved into the policy. " +
+        (wholeLife.wholeLifeChargeTotal > 0
+          ? "Illustrated policy costs and charges are about " + formatMoney(wholeLife.wholeLifeChargeTotal) + ", so not every premium dollar becomes cash value. "
+          : "") +
+        "Cash value is illustrated at a " +
+        Math.round((result.input.rules.wholeLifeCreditRate || 0) * 1000) / 10 +
+        "% sample crediting rate, which is not guaranteed. " +
         (wholeLife.wholeLifeTaxTotal > 0
           ? "The estimated funding tax is about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
           : "") +
@@ -727,7 +765,7 @@
     } else {
       setStrategyCard(
         "strategy-roth",
-        strategyBenefit(baseline, roth, "Move some pre-tax savings to Roth before the Medicare lookback"),
+        tradeoffHeadline(baseline, roth, "Move some pre-tax savings to Roth before the Medicare lookback"),
         "About " +
           formatMoney(roth.conversionTotal) +
           " is illustrated as converted before the Medicare lookback, with an estimated conversion tax of about " +
@@ -848,13 +886,18 @@
   }
 
   function reportDisclaimers() {
+    var notes = Array.prototype.map.call(document.querySelectorAll(".disclaimer p"), function (node) {
+      var clone = node.cloneNode(true);
+      clone.querySelectorAll("[hidden]").forEach(function (hidden) {
+        hidden.remove();
+      });
+      return clone.textContent.replace(/\s+/g, " ").trim();
+    }).filter(Boolean);
+    if (notes.length) return notes;
     return [
       "This calculator is a hypothetical illustration for educational purposes only. It is not a guarantee, a prediction, a recommendation, or an offer to sell any insurance or investment product.",
-      "Results depend on the assumptions entered, including returns, inflation, contributions, and longevity. Actual results will differ. Investment returns are not guaranteed and can be negative.",
-      "Tax and IRMAA figures are estimates. Tax law, Medicare premiums, and IRMAA brackets change. This illustration does not calculate a tax return.",
-      "Any annuity figures shown are illustrative only. Annuity guarantees are backed solely by the claims-paying ability of the issuing insurer.",
-      "This is not tax, legal, or investment advice. Consult a tax professional and a licensed insurance professional before making a decision.",
-    ];
+      (lead && lead.FIRM_DISCLAIMER) || "",
+    ].filter(Boolean);
   }
 
   function logoDataUrl() {
@@ -1010,6 +1053,8 @@
         results: snapshot.results,
         leadCapture: config.leadCapture || {},
         honey: honey,
+        phoneConsentText: (lead && lead.PHONE_CONSENT_TEXT) || ($("lead-consent-text") ? $("lead-consent-text").textContent : ""),
+        phoneConsentAt: new Date().toISOString(),
       });
       latestReportHtml = buildCurrentReport(checked.values);
       downloadReport(latestReportHtml);

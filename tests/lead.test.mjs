@@ -101,6 +101,8 @@ test("payload includes contact details, inputs, key results, and FormSubmit fiel
       disableCaptcha: true,
     },
     honey: "",
+    phoneConsentText: lead.PHONE_CONSENT_TEXT,
+    phoneConsentAt: "2027-01-01T01:41:00.000Z",
   });
 
   assert.equal(payload.name, "Ada Lovelace");
@@ -115,6 +117,10 @@ test("payload includes contact details, inputs, key results, and FormSubmit fiel
   assert.equal(payload._template, "table");
   assert.equal(payload._honey, "");
   assert.equal(payload._captcha, "false");
+  assert.equal(payload.phoneConsentText, lead.PHONE_CONSENT_TEXT);
+  assert.equal(payload.phoneConsentAt, "2027-01-01T01:41:00.000Z");
+  assert.equal(payload.phoneConsentText.includes("automated technology"), true);
+  assert.equal(payload.phoneConsentText.includes("Heather Allred"), true);
 });
 
 test("married filing separately is labeled with the lived-with-spouse answer", function () {
@@ -154,7 +160,7 @@ test("FormSubmit request uses the AJAX JSON headers and skips an empty endpoint"
   assert.equal(skipped.reason, "empty-endpoint");
 });
 
-test("report preview lists the visitor's gap, savings age, IRMAA, and helpful strategies", function () {
+test("report preview lists the visitor's gap, savings age, IRMAA, and strategy tradeoffs", function () {
   var items = lead.reportPreview({
     input: {
       desiredMonthlyIncome: 10500,
@@ -177,13 +183,11 @@ test("report preview lists the visitor's gap, savings age, IRMAA, and helpful st
       roth: { irmaa: { totalToday: 12912 }, totalShortfallToday: 306810 },
     },
   });
-  assert.equal(items[0], "$7,600 a month that isn't guaranteed");
+  assert.equal(items[0], "$7,600 a month that would have to come from savings");
   assert.equal(items[1], "Savings could run out at age 94");
   assert.equal(items[2], "About $15,899 in estimated IRMAA over retirement");
-  assert.equal(items[3].includes("lifetime income annuity"), true);
-  assert.equal(items[3].includes("non-qualified annuity"), true);
-  assert.equal(items[3].includes("whole life cash value"), true);
-  assert.equal(items[3].includes("Roth conversions before Medicare"), true);
+  assert.equal(items[3], "How each illustration compares with doing nothing, including the tradeoffs.");
+  assert.equal(items.join(" ").includes("could improve these estimated numbers"), false);
 });
 
 test("report html includes branding, headlines, strategies, and disclaimers", function () {
@@ -198,7 +202,13 @@ test("report html includes branding, headlines, strategies, and disclaimers", fu
       strategyAnnuity: "Annuity card",
       strategyRoth: "Roth card",
     },
-    disclaimers: ["This is not tax, legal, or investment advice."],
+    disclaimers: [
+      "Policy loans reduce cash value and the death benefit. This illustration assumes the policy stays in force and is not a modified endowment contract.",
+      "Surrender charges and fees may apply, depending on the contract.",
+      "Annuity guarantees are backed solely by the claims-paying ability of the issuing insurer.",
+      "Roth conversions can raise taxable income in the conversion year. The estimated conversion tax shown uses a flat sample rate and is not a tax calculation.",
+      lead.FIRM_DISCLAIMER,
+    ],
   });
   assert.equal(html.includes("The Fiduciary Firm"), true);
   assert.equal(html.includes("Ada Lovelace"), true);
@@ -206,5 +216,10 @@ test("report html includes branding, headlines, strategies, and disclaimers", fu
   assert.equal(html.includes("IRMAA headline"), true);
   assert.equal(html.includes("Annuity card"), true);
   assert.equal(html.includes("Roth card"), true);
-  assert.equal(html.includes("This is not tax, legal, or investment advice."), true);
+  assert.equal(html.includes("modified endowment contract"), true);
+  assert.equal(html.includes("Surrender charges"), true);
+  assert.equal(html.includes("claims-paying ability"), true);
+  assert.equal(html.includes("flat sample rate"), true);
+  assert.equal(html.includes(lead.FIRM_DISCLAIMER), true);
+  assert.equal(html.includes("we do not offer investment advisory, securities, or comprehensive financial planning services."), true);
 });

@@ -2,7 +2,7 @@
 
 Standalone static calculator for Heather’s Wix site. Visitors open it as a full page, enter their own numbers, see an illustrated retirement income gap, and can book a call. The page can still sit in an iframe if needed.
 
-The calculator math runs in the browser. Nothing is stored on this site. If a visitor requests the optional report, the contact details and illustration they submit are sent to the configured lead endpoint.
+The calculator math runs in the browser. This site does not store the entries. If a visitor submits the report form, the name, contact details, and the numbers and results on the page are sent through FormSubmit to The Fiduciary Firm. If the visitor books a call, the name and email may be filled in on the Calendly scheduling page.
 
 ## Configure Heather’s details
 
@@ -19,7 +19,8 @@ Edit **`js/config.js`**. That one file holds:
 - Illustrative annuity payout rates by age
 - Medicare IRMAA year, brackets, and surcharge amounts, including the married-filing-separately schedule
 - IRS Uniform Lifetime Table factors used for required distributions
-- Sample strategy assumptions, including conversion tax rate and the share of pre-tax savings illustrated as whole life funding
+- Sample strategy assumptions, including conversion tax rate, the share of pre-tax savings illustrated as whole life funding, the whole life crediting rate, and the early-year and later-year policy charge rates
+- Privacy policy URL, left empty until a policy page is available
 
 When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
 
@@ -98,3 +99,5 @@ Wix may sandbox HTML embeds. If the automatic resize script does not run, use Op
 See the “How this illustration works” section on the page. In short: annual accumulation by account type, required distributions, inflation-adjusted withdrawals, and estimated Medicare IRMAA from MAGI two years earlier.
 
 The payout rates in `js/config.js` are sample figures for education. They are not quotes.
+
+Whole life cash value is a simplified illustration. The default sample crediting rate is 4%. In the first 5 policy years, 40% of each illustrated premium is treated as policy costs and charges. After that, 10% is treated as ongoing charges. These defaults are educational assumptions, not a carrier illustration. Dividends are not guaranteed.

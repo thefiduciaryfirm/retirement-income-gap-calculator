@@ -9,7 +9,10 @@
  *    first. Any RMD above the spending need is treated as moved to taxable savings
  *    and still counted in estimated MAGI.
  * 4. Remaining spending need is withdrawn in a disclosed order. Cash-value amounts
- *    are illustrated as policy loans and are not added to MAGI.
+ *    are illustrated as policy loans used for spending and are not added to MAGI.
+ *    Cash value grows at a separate crediting rate. Illustrated whole life funding
+ *    applies higher policy charges in the early policy years, so not every premium
+ *    dollar becomes cash value.
  * 5. IRMAA uses estimated MAGI from two years earlier and the published brackets
  *    supplied in the rules. Future brackets are grown with the inflation entered.
  * 6. An annuity illustration moves a chosen share of investable savings into a
@@ -122,6 +125,10 @@
       conversionTaxRate: Number.isFinite(toNumber(src.conversionTaxRate)) ? toNumber(src.conversionTaxRate) : 0.24,
       wholeLifeTaxRate: Number.isFinite(toNumber(src.wholeLifeTaxRate)) ? toNumber(src.wholeLifeTaxRate) : 0.24,
       wholeLifePretaxShare: Number.isFinite(toNumber(src.wholeLifePretaxShare)) ? toNumber(src.wholeLifePretaxShare) : 0.15,
+      wholeLifeCreditRate: Number.isFinite(toNumber(src.wholeLifeCreditRate)) ? toNumber(src.wholeLifeCreditRate) : 0.04,
+      wholeLifeEarlyChargeRate: Number.isFinite(toNumber(src.wholeLifeEarlyChargeRate)) ? clamp(toNumber(src.wholeLifeEarlyChargeRate), 0, 1) : 0.4,
+      wholeLifeLaterChargeRate: Number.isFinite(toNumber(src.wholeLifeLaterChargeRate)) ? clamp(toNumber(src.wholeLifeLaterChargeRate), 0, 1) : 0.1,
+      wholeLifeEarlyChargeYears: Number.isFinite(toNumber(src.wholeLifeEarlyChargeYears)) ? Math.max(0, Math.round(toNumber(src.wholeLifeEarlyChargeYears))) : 5,
       sampleAnnuityAllocation: Number.isFinite(toNumber(src.sampleAnnuityAllocation)) ? toNumber(src.sampleAnnuityAllocation) : 0.4,
       irmaa: src.irmaa || DEFAULT_IRMAA,
       uniformLifetime: src.uniformLifetime || DEFAULT_UNIFORM_LIFETIME,
@@ -205,7 +212,7 @@
     requireRange("annualContribution", "Annual contributions", LIMITS.money.min, LIMITS.money.max, false);
     requireRange("desiredMonthlyIncome", "Desired monthly retirement income", LIMITS.money.min, LIMITS.money.max, false);
     requireRange("ssMonthly", "Expected monthly Social Security", LIMITS.money.min, LIMITS.money.max, false);
-    requireRange("pensionMonthly", "Monthly pension or other guaranteed income", LIMITS.money.min, LIMITS.money.max, false);
+    requireRange("pensionMonthly", "Monthly pension or other fixed income", LIMITS.money.min, LIMITS.money.max, false);
 
     if (Number.isFinite(input.preReturn) && (input.preReturn < LIMITS.returnPct.min / 100 || input.preReturn > LIMITS.returnPct.max / 100)) {
       errors.push("Pre-retirement return should be between " + LIMITS.returnPct.min + "% and " + LIMITS.returnPct.max + "%.");
@@ -292,11 +299,17 @@
     return buckets.pretax + buckets.roth + buckets.taxable + buckets.cashValue;
   }
 
-  function growBuckets(buckets, rate) {
+  function growBuckets(buckets, rate, cashValueRate) {
+    var cashRate = Number.isFinite(cashValueRate) ? cashValueRate : rate;
     buckets.pretax *= 1 + rate;
     buckets.roth *= 1 + rate;
     buckets.taxable *= 1 + rate;
-    buckets.cashValue *= 1 + rate;
+    buckets.cashValue *= 1 + cashRate;
+  }
+
+  function wholeLifeChargeRate(input, policyYear) {
+    if (policyYear <= input.rules.wholeLifeEarlyChargeYears) return input.rules.wholeLifeEarlyChargeRate;
+    return input.rules.wholeLifeLaterChargeRate;
   }
 
   function takeFrom(buckets, key, amount) {
@@ -311,7 +324,7 @@
     var points = [{ age: input.currentAge, balance: bucketTotal(buckets), phase: "today" }];
     var age;
     for (age = input.currentAge; age < input.retirementAge; age++) {
-      growBuckets(buckets, input.preReturn);
+      growBuckets(buckets, input.preReturn, input.rules.wholeLifeCreditRate);
       buckets.pretax += input.annualContribution;
       points.push({ age: age + 1, balance: bucketTotal(buckets), phase: "accumulation" });
     }
@@ -425,22 +438,31 @@
     };
   }
 
-  function applyWholeLifeFunding(input, buckets, annualTaxable, annualPretaxGross) {
+  function applyWholeLifeFunding(input, buckets, annualTaxable, annualPretaxGross, policyYear) {
     var magiAdd = 0;
     var funded = 0;
+    var premium = 0;
+    var charges = 0;
+    var chargeRate = wholeLifeChargeRate(input, policyYear);
     var fromTaxable = takeFrom(buckets, "taxable", annualTaxable);
-    buckets.cashValue += fromTaxable;
-    funded += fromTaxable;
+    var taxableCredit = fromTaxable * (1 - chargeRate);
+    buckets.cashValue += taxableCredit;
+    funded += taxableCredit;
+    premium += fromTaxable;
+    charges += fromTaxable - taxableCredit;
     magiAdd += fromTaxable * input.rules.taxableGainShare;
 
     var gross = takeFrom(buckets, "pretax", annualPretaxGross);
     var tax = gross * input.rules.wholeLifeTaxRate;
     var paid = payTax(buckets, tax);
     var net = Math.max(0, gross - paid.unpaid);
-    buckets.cashValue += net;
-    funded += net;
+    var pretaxCredit = net * (1 - chargeRate);
+    buckets.cashValue += pretaxCredit;
+    funded += pretaxCredit;
+    premium += net;
+    charges += net - pretaxCredit;
     magiAdd += gross + paid.fromTaxable * input.rules.taxableGainShare;
-    return { funded: funded, magiAdd: magiAdd, pretaxWithdrawn: gross, tax: tax };
+    return { funded: funded, premium: premium, charges: charges, magiAdd: magiAdd, pretaxWithdrawn: gross, tax: tax };
   }
 
   function irmaaForMagi(magi, filingStatus, rules, inflationFactor, livedWithSpouse) {
@@ -511,6 +533,8 @@
     var conversionTotal = 0;
     var conversionTaxTotal = 0;
     var wholeLifeFunded = 0;
+    var wholeLifePremiumTotal = 0;
+    var wholeLifeChargeTotal = 0;
     var wholeLifeTaxTotal = 0;
     var fundingYears = Math.max(0, input.retirementAge - input.currentAge);
     var annualTaxableFunding = fundWholeLife && fundingYears ? buckets.taxable / fundingYears : 0;
@@ -521,9 +545,17 @@
     for (age = input.currentAge; age < input.retirementAge; age++) {
       var preMagi = 0;
       if (fundWholeLife) {
-        var funded = applyWholeLifeFunding(input, buckets, annualTaxableFunding, annualPretaxFunding);
+        var funded = applyWholeLifeFunding(
+          input,
+          buckets,
+          annualTaxableFunding,
+          annualPretaxFunding,
+          age - input.currentAge + 1
+        );
         preMagi += funded.magiAdd;
         wholeLifeFunded += funded.funded;
+        wholeLifePremiumTotal += funded.premium;
+        wholeLifeChargeTotal += funded.charges;
         wholeLifeTaxTotal += funded.tax;
       }
       if (age >= rmdAge && buckets.pretax > 0) {
@@ -539,7 +571,7 @@
         conversionTaxTotal += converted.tax;
       }
       magiByAge[age] = preMagi;
-      growBuckets(buckets, input.preReturn);
+      growBuckets(buckets, input.preReturn, input.rules.wholeLifeCreditRate);
       buckets.pretax += input.annualContribution;
       prePoints.push({ age: age + 1, balance: bucketTotal(buckets), phase: "accumulation" });
     }
@@ -606,7 +638,7 @@
       var magi = baseMagi;
       magiByAge[age] = magi;
 
-      if (bucketTotal(buckets) > 0) growBuckets(buckets, input.postReturn);
+      if (bucketTotal(buckets) > 0) growBuckets(buckets, input.postReturn, input.rules.wholeLifeCreditRate);
 
       var unmetToday = toToday(unmet, input.inflation, income.yearsFromNow);
       totalShortfallToday += unmetToday;
@@ -676,6 +708,8 @@
       conversionTotal: conversionTotal,
       conversionTaxTotal: conversionTaxTotal,
       wholeLifeFunded: wholeLifeFunded,
+      wholeLifePremiumTotal: wholeLifePremiumTotal,
+      wholeLifeChargeTotal: wholeLifeChargeTotal,
       wholeLifeTaxTotal: wholeLifeTaxTotal,
       conversionWindowOpen: input.currentAge < conversionLastAge(input),
       investedAtRetirement: bucketTotal(startBuckets) - allocation.premium,

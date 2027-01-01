@@ -711,6 +711,13 @@ td:first-child {
   font-size: 0.92rem;
 }
 
+.hypothetical-note {
+  margin: 8px 0 0;
+  color: var(--navy-deep);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
 .lead-capture {
   margin-top: 16px;
   padding: 18px 16px;
@@ -985,8 +992,16 @@ td:first-child {
   margin-top: 10px;
 }
 
-.privacy-note {
+.privacy-note,
+.lead-privacy a,
+.privacy-note a {
   font-size: 0.9rem;
+}
+
+.lead-privacy a,
+.privacy-note a {
+  color: var(--navy);
+  font-weight: 700;
 }
 
 @media (min-width: 720px) {

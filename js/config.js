@@ -32,6 +32,9 @@ window.CALC_CONFIG = {
   // Calendly booking page. Book a call buttons open this in a new tab.
   bookingUrl: "https://calendly.com/thefiduciaryfirm-info",
 
+  // Privacy policy page. Leave empty to hide the "See our Privacy Policy" link.
+  privacyPolicyUrl: "",
+
   // Leave both empty to hide the call button.
   // To show it later, set phone to the display number, for example "(555) 010-0148",
   // and phoneTel to the dialable number, digits with a leading + if needed, for example "+15550100148".
@@ -54,7 +57,7 @@ window.CALC_CONFIG = {
     disableCaptcha: true,
   },
 
-  ctaHeadline: "Let's close your gap",
+  ctaHeadline: "Let's review your options together.",
   ctaButton: "Book a call",
   ctaSupport:
     "A conversation can help you review this illustration alongside your full income picture, including whether any of these ideas fit your situation.",
@@ -99,10 +102,27 @@ window.CALC_CONFIG = {
    * Strategy illustrations. These are sample assumptions, not recommendations.
    * Conversion and whole-life funding use the tax rate only to estimate cash
    * left after tax. They are not a tax calculation.
+   *
+   * Whole life cash value uses a simplified policy model, not a carrier illustration:
+   * - wholeLifeCreditRate: 4% sample crediting/dividend rate. Dividends are not guaranteed.
+   *   This is separate from the investment returns entered on the page.
+   * - wholeLifeEarlyChargeRate: 40% of each illustrated premium in the first 5 policy years
+   *   is treated as policy costs and charges, so that share does not become cash value.
+   * - wholeLifeLaterChargeRate: 10% of each later illustrated premium is treated as ongoing
+   *   policy costs and charges.
+   * - wholeLifeEarlyChargeYears: 5. Early-year drag is higher because acquisition costs,
+   *   insurance charges, and cash-value buildup are typically heavier at the start.
+   * Existing cash value entered on the page grows at the crediting rate. The charge rates
+   * apply to newly illustrated premiums. Actual policy costs, charges, and dividends vary
+   * by carrier, product, age, health, and premium, and require underwriting.
    */
   conversionTaxRate: 0.24,
   wholeLifeTaxRate: 0.24,
   wholeLifePretaxShare: 0.15,
+  wholeLifeCreditRate: 0.04,
+  wholeLifeEarlyChargeRate: 0.4,
+  wholeLifeLaterChargeRate: 0.1,
+  wholeLifeEarlyChargeYears: 5,
   sampleAnnuityAllocation: 0.4,
 
   /**

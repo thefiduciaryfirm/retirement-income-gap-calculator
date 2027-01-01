@@ -543,9 +543,70 @@ test("the whole life slider changes cash value, upfront tax, IRMAA, and the shor
   assert.ok(modest.strategies.wholeLife.wholeLifeTaxTotal > 0);
   assert.ok(larger.strategies.wholeLife.wholeLifeFunded > modest.strategies.wholeLife.wholeLifeFunded);
   assert.ok(larger.strategies.wholeLife.wholeLifeTaxTotal > modest.strategies.wholeLife.wholeLifeTaxTotal);
-  assert.ok(modest.strategies.wholeLife.irmaa.totalToday < modest.baseline.irmaa.totalToday);
+  assert.ok(modest.strategies.wholeLife.wholeLifeChargeTotal > 0);
+  assert.ok(modest.strategies.wholeLife.wholeLifeFunded < modest.strategies.wholeLife.wholeLifePremiumTotal);
   assert.notEqual(
     calc.roundMoney(larger.strategies.wholeLife.totalShortfallToday),
     calc.roundMoney(modest.strategies.wholeLife.totalShortfallToday)
   );
+  assert.notEqual(
+    calc.roundMoney(modest.strategies.wholeLife.irmaa.totalToday),
+    calc.roundMoney(modest.baseline.irmaa.totalToday)
+  );
+});
+
+test("whole life charges are higher in early years and cash value grows at the crediting rate", function () {
+  var shared = {
+    currentAge: 60,
+    retirementAge: 62,
+    planToAge: 64,
+    currentSavings: undefined,
+    pretaxSavings: 10000,
+    rothSavings: 0,
+    taxableSavings: 0,
+    cashValueSavings: 1000,
+    annualContribution: 0,
+    preReturn: 0.1,
+    postReturn: 0,
+    desiredMonthlyIncome: 0,
+    ssMonthly: 0,
+    inflation: 0,
+    payoutRate: 0.06,
+    wholeLifePretaxShare: 1,
+    rules: {
+      wholeLifeTaxRate: 0,
+      wholeLifeCreditRate: 0.04,
+      wholeLifeEarlyChargeRate: 0.4,
+      wholeLifeLaterChargeRate: 0.1,
+      wholeLifeEarlyChargeYears: 1,
+    },
+  };
+  var result = calc.project(base(shared));
+  // Two funding years, $5,000 premium each year, no tax.
+  // Year 1 charge 40% credits $3,000. Year 2 charge 10% credits $4,500.
+  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifePremiumTotal), 10000);
+  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeChargeTotal), 2500);
+  assert.equal(calc.roundMoney(result.strategies.wholeLife.wholeLifeFunded), 7500);
+
+  var baseline = calc.project(
+    base(
+      Object.assign({}, shared, {
+        wholeLifePretaxShare: 0,
+        retirementAge: 62,
+      })
+    )
+  );
+  // Existing cash value grows at 4%, not the 10% investment return.
+  // Pretax 10,000 * 1.1^2 = 12,100. Cash 1,000 * 1.04^2 = 1,081.60. Total 13,181.60.
+  assert.equal(calc.roundMoney(baseline.baseline.savingsAtRetirement), 13181.6);
+
+  var marketCash = calc.project(
+    base(
+      Object.assign({}, shared, {
+        wholeLifePretaxShare: 0,
+        rules: Object.assign({}, shared.rules, { wholeLifeCreditRate: 0.1 }),
+      })
+    )
+  );
+  assert.equal(calc.roundMoney(marketCash.baseline.savingsAtRetirement), 13310);
 });
