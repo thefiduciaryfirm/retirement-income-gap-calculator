@@ -280,9 +280,7 @@
       wholeLifeTaxRate: config.wholeLifeTaxRate,
       wholeLifePretaxShare: config.wholeLifePretaxShare,
       wholeLifeCreditRate: config.wholeLifeCreditRate,
-      wholeLifeEarlyChargeRate: config.wholeLifeEarlyChargeRate,
-      wholeLifeLaterChargeRate: config.wholeLifeLaterChargeRate,
-      wholeLifeEarlyChargeYears: config.wholeLifeEarlyChargeYears,
+      wholeLifePremiumReductionByYear: config.wholeLifePremiumReductionByYear,
       sampleAnnuityAllocation: config.sampleAnnuityAllocation,
       irmaa: config.irmaa,
       uniformLifetime: config.uniformLifetime,
@@ -725,7 +723,7 @@
         formatMoney(wholeLife.wholeLifePremiumTotal || wholeLife.wholeLifeFunded) +
         " is illustrated as paid toward the policy, and about " +
         formatMoney(wholeLife.wholeLifeFunded) +
-        " is illustrated as cash value after costs and charges. Policy loans used for spending then come before extra pre-tax withdrawals.";
+        " is illustrated as cash value after costs and charges in a whole life policy designed for cash value with paid-up additions. Policy loans used for spending then come before extra pre-tax withdrawals.";
     }
     setStrategyCard(
       "strategy-cv",
@@ -737,7 +735,7 @@
           ? "Illustrated policy costs and charges are about " + formatMoney(wholeLife.wholeLifeChargeTotal) + ", so not every premium dollar becomes cash value. "
           : "") +
         "Cash value is illustrated at a " +
-        Math.round((result.input.rules.wholeLifeCreditRate || 0) * 1000) / 10 +
+        ((result.input.rules.wholeLifeCreditRate || 0) * 100).toFixed(2).replace(/\.?0+$/, "") +
         "% sample crediting rate, which is not guaranteed. " +
         (wholeLife.wholeLifeTaxTotal > 0
           ? "The estimated funding tax is about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
@@ -745,7 +743,7 @@
         (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
           ? "The upfront tax and the money moved into the policy can mean less total income later. "
           : "") +
-        "This illustration assumes the policy stays in force and is not a modified endowment contract. Policy loans are generally not counted as income only while those conditions hold. This is not a quote." +
+        "This illustration assumes the policy stays in force and is not a modified endowment contract. Policy loans are generally not counted as income only while those conditions hold. Many whole life policies require premiums to continue after retirement; this illustration stops premiums at retirement for simplicity. Policy loans accrue interest, which this illustration does not deduct separately. This is not a quote." +
         (neitherHelps(baseline, wholeLife)
           ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
           : "")
