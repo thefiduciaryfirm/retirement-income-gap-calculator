@@ -3,7 +3,7 @@
   "private": true,
   "description": "Embeddable retirement income gap calculator for Heather's Wix site.",
   "scripts": {
-    "test": "node --test tests/calc.test.mjs",
+    "test": "node --test tests/calc.test.mjs tests/lead.test.mjs",
     "start": "python3 -m http.server 4173"
   }
 }

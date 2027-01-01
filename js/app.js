@@ -3,11 +3,14 @@
 
   var config = window.CALC_CONFIG || {};
   var calc = window.RetirementCalc;
+  var lead = window.RetirementLead;
   var form = document.getElementById("calc-form");
   var results = document.getElementById("results");
   var errorsBox = document.getElementById("form-errors");
   var payoutTouched = false;
   var resizeTimer = null;
+  var latestResult = null;
+  var latestReportHtml = "";
 
   var moneyFields = [
     "pretaxSavings",
@@ -87,6 +90,26 @@
       }
     });
     $("cta-book").textContent = config.ctaButton || "Book a call";
+    if ($("lead-book")) $("lead-book").textContent = config.ctaButton || "Book a call";
+    if ($("lead-thanks-heading")) {
+      $("lead-thanks-heading").textContent = "Thanks! " + name + " will follow up with you";
+    }
+    if ($("lead-consent-text")) {
+      $("lead-consent-text").textContent =
+        "By sharing your phone number, you agree that " +
+        brand +
+        " may call or text you about your results. Consent is not a condition of purchase.";
+    }
+    if ($("lead-privacy")) {
+      $("lead-privacy").textContent =
+        "Your report is created in this browser. If you submit this form, your contact details and these results are sent to " +
+        brand +
+        " so " +
+        name.split(" ")[0] +
+        " can follow up.";
+    }
+    var leadBox = $("lead-capture");
+    if (leadBox) leadBox.hidden = !(config.leadCapture && config.leadCapture.enabled);
 
     var showPhone = Boolean(config.phone && config.phoneTel);
     document.querySelectorAll(".js-phone").forEach(function (phone) {
@@ -614,7 +637,213 @@
       "These estimated results use your numbers. Amounts are illustrations, not a prediction of what you will pay or receive.";
 
     renderChart(result);
+    latestResult = result;
     publishHeight();
+  }
+
+  function currentSnapshot() {
+    if (!latestResult) return null;
+    return lead.snapshotFromResult(
+      latestResult,
+      {
+        gap: $("pain-gap").textContent,
+        age: $("pain-age").textContent,
+        shortfall: $("pain-total").textContent,
+        irmaa: $("pain-irmaa").textContent,
+      },
+      {
+        annuity: $("strategy-annuity").textContent,
+        nonqualified: $("strategy-nq").textContent,
+        wholeLife: $("strategy-cv").textContent,
+        roth: $("strategy-roth").textContent,
+      }
+    );
+  }
+
+  function reportDisclaimers() {
+    return [
+      "This calculator is a hypothetical illustration for educational purposes only. It is not a guarantee, a prediction, a recommendation, or an offer to sell any insurance or investment product.",
+      "Results depend on the assumptions entered, including returns, inflation, contributions, and longevity. Actual results will differ. Investment returns are not guaranteed and can be negative.",
+      "Tax and IRMAA figures are estimates. Tax law, Medicare premiums, and IRMAA brackets change. This illustration does not calculate a tax return.",
+      "Any annuity figures shown are illustrative only. Annuity guarantees are backed solely by the claims-paying ability of the issuing insurer.",
+      "This is not tax, legal, or investment advice. Consult a tax professional and a licensed insurance professional before making a decision.",
+    ];
+  }
+
+  function logoDataUrl() {
+    var img = $("brand-logo");
+    if (!img || !img.naturalWidth) return "";
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      return canvas.toDataURL("image/png");
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function buildCurrentReport(contact) {
+    var snapshot = currentSnapshot();
+    if (!snapshot) return "";
+    return lead.buildReportHtml({
+      brandName: config.brandName || "The Fiduciary Firm",
+      agentName: config.agentName || "Heather Allred",
+      agentTitle: config.agentTitle || "",
+      logoDataUrl: logoDataUrl(),
+      contact: contact || {},
+      inputs: snapshot.inputs,
+      results: snapshot.results,
+      disclaimers: reportDisclaimers(),
+    });
+  }
+
+  function downloadReport(html) {
+    var blob = new Blob([html], { type: "text/html" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "retirement-medicare-report.html";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function printReport(html) {
+    var frame = document.createElement("iframe");
+    frame.setAttribute("title", "Printable retirement report");
+    frame.style.position = "fixed";
+    frame.style.right = "0";
+    frame.style.bottom = "0";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    document.body.appendChild(frame);
+    var doc = frame.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(function () {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (err) {
+        downloadReport(html);
+      }
+      setTimeout(function () {
+        frame.remove();
+      }, 1000);
+    }, 250);
+  }
+
+  function showLeadErrors(errors) {
+    var box = $("lead-errors");
+    if (!errors || !errors.length) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML =
+      "<p>Please check these entries:</p><ul>" +
+      errors
+        .map(function (msg) {
+          return "<li>" + lead.escapeHtml(msg) + "</li>";
+        })
+        .join("") +
+      "</ul>";
+  }
+
+  function showLeadThanks(note) {
+    $("lead-form-panel").hidden = true;
+    $("lead-thanks").hidden = false;
+    if (note) $("lead-thanks-copy").textContent = note;
+    $("lead-thanks-heading").focus();
+    publishHeight();
+  }
+
+  function postLead(payload) {
+    var leadCapture = config.leadCapture || {};
+    var request = lead.buildLeadRequest(leadCapture.endpointUrl, payload);
+    if (request.skip) {
+      console.warn("Lead capture endpointUrl is empty. The report was created, and the lead was not sent.");
+      return Promise.resolve({ skipped: true });
+    }
+    return fetch(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    }).then(function (response) {
+      if (!response.ok) throw new Error("Lead endpoint returned " + response.status);
+      return response.json().catch(function () {
+        return {};
+      });
+    });
+  }
+
+  function bindLeadCapture() {
+    var leadForm = $("lead-form");
+    if (!leadForm || !lead) return;
+
+    leadForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!latestResult || results.hidden) {
+        showLeadErrors(["Enter valid calculator numbers before requesting the report."]);
+        return;
+      }
+
+      var checked = lead.validateLead({
+        firstName: $("lead-first-name").value,
+        lastName: $("lead-last-name").value,
+        email: $("lead-email").value,
+        phone: $("lead-phone").value,
+        phoneConsent: $("lead-consent").checked,
+      });
+      if (!checked.ok) {
+        showLeadErrors(checked.errors);
+        return;
+      }
+      showLeadErrors([]);
+
+      var honey = $("lead-honey").value;
+      var snapshot = currentSnapshot();
+      var payload = lead.buildLeadPayload({
+        contact: checked.values,
+        inputs: snapshot.inputs,
+        results: snapshot.results,
+        leadCapture: config.leadCapture || {},
+        honey: honey,
+      });
+      latestReportHtml = buildCurrentReport(checked.values);
+      downloadReport(latestReportHtml);
+
+      if (honey) {
+        showLeadThanks("Your report download should start automatically. You can download or print it again below.");
+        return;
+      }
+
+      postLead(payload)
+        .then(function () {
+          showLeadThanks("Your report download should start automatically. You can download or print it again below.");
+        })
+        .catch(function () {
+          showLeadThanks(
+            "Your report is ready to download or print. The follow-up request could not be sent just now. You can still book a call."
+          );
+        });
+    });
+
+    $("lead-download").addEventListener("click", function () {
+      if (latestReportHtml) downloadReport(latestReportHtml);
+    });
+    $("lead-print").addEventListener("click", function () {
+      if (latestReportHtml) printReport(latestReportHtml);
+    });
   }
 
   function update() {
@@ -658,6 +887,7 @@
   applyBrand();
   fillDefaults();
   bindMoneyFormatting();
+  bindLeadCapture();
 
   form.addEventListener("input", function (event) {
     if (event.target && event.target.id === "payoutRatePct") payoutTouched = true;

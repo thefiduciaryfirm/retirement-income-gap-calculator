@@ -11,6 +11,14 @@
  * Placeholders to replace before sharing the calculator publicly:
  *   bookingUrl, and any color you want to match.
  * Leave phone and phoneTel empty to hide the call button.
+ *
+ * Lead capture:
+ *   leadCapture.endpointUrl is the FormSubmit AJAX address below.
+ *   After FormSubmit's activation email is confirmed, FormSubmit provides a
+ *   random alias. Replace the email address in endpointUrl with that alias
+ *   to hide thefiduciaryfirm@gmail.com from the page source.
+ *   Example after activation: "https://formsubmit.co/ajax/your-random-alias"
+ *   Leave endpointUrl empty to keep the report download and skip sending the lead.
  */
 window.CALC_CONFIG = {
   agentName: "Heather Allred",
@@ -29,6 +37,19 @@ window.CALC_CONFIG = {
 
   // Business logo. Use a full https URL, or a path relative to this site.
   logoUrl: "assets/fiduciary-firm-logo.png",
+
+  leadCapture: {
+    enabled: true,
+    // FormSubmit AJAX endpoint. The page POSTs JSON with Accept: application/json.
+    // After the activation email is confirmed, swap the address for FormSubmit's random alias.
+    endpointUrl: "https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com",
+    recipientNotes:
+      "Leads are emailed to thefiduciaryfirm@gmail.com through FormSubmit. Confirm FormSubmit's activation email after the first real submission. Then replace the email in endpointUrl with the random alias FormSubmit provides.",
+    subjectPrefix: "New calculator lead",
+    // AJAX JSON posts have no reCAPTCHA widget, so captcha is turned off for this endpoint.
+    // Spam is filtered with the hidden _honey field.
+    disableCaptcha: true,
+  },
 
   ctaHeadline: "Let's close your gap",
   ctaButton: "Book a call",

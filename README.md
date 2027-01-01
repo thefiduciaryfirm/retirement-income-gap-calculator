@@ -2,7 +2,7 @@
 
 Embeddable, static calculator for Heather’s Wix site. Visitors enter their own numbers, see an illustrated retirement income gap, and can book a call.
 
-Nothing is stored. There is no backend. The math runs in the browser.
+The calculator math runs in the browser. Nothing is stored on this site. If a visitor requests the optional report, the contact details and illustration they submit are sent to the configured lead endpoint.
 
 ## Configure Heather’s details
 
@@ -12,6 +12,7 @@ Edit **`js/config.js`**. That one file holds:
 - Booking URL
 - Phone number
 - Logo URL
+- Lead capture endpoint
 - Brand colors
 - Starting values
 - Illustrative annuity payout rates by age
@@ -22,6 +23,8 @@ Edit **`js/config.js`**. That one file holds:
 When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
 
 Replace the placeholder booking link before sharing the calculator publicly. The call button stays hidden while `phone` and `phoneTel` are empty.
+
+Lead capture uses FormSubmit. `leadCapture.endpointUrl` is currently `https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com`. The page sends a JSON POST with `Accept: application/json`. After FormSubmit’s activation email is confirmed, replace the email address in that URL with the random alias FormSubmit provides, so the address is hidden from the page source. If `endpointUrl` is empty, the report download still works and the lead is not sent.
 
 ## Run locally
 

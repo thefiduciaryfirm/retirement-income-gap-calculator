@@ -194,6 +194,56 @@
           </article>
         </div>
 
+        <aside class="lead-capture" id="lead-capture" aria-labelledby="lead-heading">
+          <div id="lead-form-panel">
+            <p class="cta-kicker">Optional report</p>
+            <h3 id="lead-heading">Want your full retirement and Medicare (IRMAA) report?</h3>
+            <p class="lead-intro">The results above stay visible either way. Share your details if you want a one-page copy of this illustration.</p>
+            <form id="lead-form" novalidate>
+              <div class="grid two">
+                <div class="field">
+                  <label for="lead-first-name">First name</label>
+                  <input id="lead-first-name" name="firstName" type="text" autocomplete="given-name" required />
+                </div>
+                <div class="field">
+                  <label for="lead-last-name">Last name</label>
+                  <input id="lead-last-name" name="lastName" type="text" autocomplete="family-name" required />
+                </div>
+              </div>
+              <div class="grid two lead-contact-grid">
+                <div class="field">
+                  <label for="lead-email">Email</label>
+                  <input id="lead-email" name="email" type="email" autocomplete="email" required />
+                </div>
+                <div class="field">
+                  <label for="lead-phone">Phone <span class="optional">(optional)</span></label>
+                  <input id="lead-phone" name="phone" type="tel" autocomplete="tel" />
+                </div>
+              </div>
+              <div class="lead-honey-wrap" aria-hidden="true">
+                <label for="lead-honey">Company</label>
+                <input id="lead-honey" name="_honey" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <label class="lead-consent" for="lead-consent">
+                <input id="lead-consent" name="phoneConsent" type="checkbox" />
+                <span id="lead-consent-text">By sharing your phone number, you agree that The Fiduciary Firm may call or text you about your results. Consent is not a condition of purchase.</span>
+              </label>
+              <p class="lead-privacy" id="lead-privacy">Your report is created in this browser. If you submit this form, your contact details and these results are sent to The Fiduciary Firm so Heather can follow up.</p>
+              <div class="form-errors" id="lead-errors" role="alert" hidden></div>
+              <button class="btn btn-primary" id="lead-submit" type="submit">Get my report</button>
+            </form>
+          </div>
+          <div id="lead-thanks" hidden>
+            <h3 id="lead-thanks-heading" tabindex="-1">Thanks! Heather Allred will follow up with you</h3>
+            <p id="lead-thanks-copy">Your report download should start automatically. You can download or print it again below.</p>
+            <div class="lead-thanks-actions">
+              <button class="btn btn-secondary lead-light-btn" id="lead-download" type="button">Download report</button>
+              <button class="btn btn-secondary lead-light-btn" id="lead-print" type="button">Print report</button>
+              <a class="btn btn-primary js-book" id="lead-book" href="#contact">Book a call</a>
+            </div>
+          </div>
+        </aside>
+
         <aside class="keep-more" id="keep-more">
           <div class="keep-copy">
             <p class="cta-kicker">A next step</p>
@@ -391,12 +441,13 @@
           This is not tax, legal, or investment advice. Consult a tax professional, and a licensed insurance professional,
           before making a decision. Social Security estimates should be confirmed with the Social Security Administration.
         </p>
-        <p class="privacy-note">Nothing you type here is stored or sent to a server. The math runs in your browser.</p>
+        <p class="privacy-note">Calculator numbers stay in your browser. If you request the optional report, the contact details and illustration you submit are sent so Heather can follow up.</p>
       </footer>
     </div>
 
     <script src="js/config.js"></script>
     <script src="js/calc.js"></script>
+    <script src="js/lead.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
