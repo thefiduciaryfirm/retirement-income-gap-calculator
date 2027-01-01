@@ -41,7 +41,7 @@ Then open `http://localhost:4173`.
 
 After GitHub Pages is enabled for this repository, the calculator is served at:
 
-https://heatherallredphotography-ui.github.io/retirement-income-gap-calculator/
+https://thefiduciaryfirm.github.io/retirement-income-gap-calculator/
 
 The stylesheet and script links in `index.html` include a `?v=` value. Change that value on every release so browsers load the new CSS and JavaScript instead of a cached copy.
 
@@ -76,7 +76,7 @@ Use this when you want the iframe to grow and shrink with the calculator.
 ```html
 <iframe
   id="retirement-gap-calculator"
-  src="https://heatherallredphotography-ui.github.io/retirement-income-gap-calculator/"
+  src="https://thefiduciaryfirm.github.io/retirement-income-gap-calculator/"
   title="Retirement Income Gap Calculator"
   style="width:100%;border:0;min-height:900px;display:block;"
   loading="lazy"
