@@ -500,9 +500,9 @@
       $("pain-irmaa").textContent =
         "You could pay about " + formatMoney(irmaaTotal) + " in extra Medicare premiums.";
       $("pain-irmaa-note").textContent =
-        "IRMAA is a Medicare surcharge for higher incomes. This estimate is in today’s dollars. The highest illustrated year is about " +
+        "In the highest illustrated year, that could be about " +
         formatMoney(peak.yearlyTotal) +
-        " a year. The surcharge uses income from two years earlier." +
+        " a year out of your pocket. IRMAA is a Medicare surcharge for higher incomes. This estimate is in today’s dollars, and the surcharge uses income from two years earlier." +
         mfsNote(result);
     } else {
       $("pain-irmaa-card").classList.add("is-covered");
@@ -587,99 +587,165 @@
     );
   }
 
+  function strategyBenefit(baseline, strategy, fallback) {
+    var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
+    var shortfallDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
+    if (irmaaDelta > 0.5) {
+      return "Lower your estimated Medicare surcharge by about " + formatMoney(irmaaDelta);
+    }
+    if (shortfallDelta > 0.5) {
+      return "Lower the estimated shortfall after savings run out by about " + formatMoney(shortfallDelta);
+    }
+    return fallback;
+  }
+
+  function visibleTradeoff(baseline, strategy) {
+    var irmaaDelta = baseline.irmaa.totalToday - strategy.irmaa.totalToday;
+    var shortfallDelta = baseline.totalShortfallToday - strategy.totalShortfallToday;
+    var bits = [];
+    if (irmaaDelta < -0.5) {
+      bits.push("This illustration raises your estimated Medicare surcharge by about " + formatMoney(Math.abs(irmaaDelta)) + ".");
+    }
+    if (shortfallDelta < -0.5) {
+      bits.push("The estimated shortfall after savings run out is about " + formatMoney(Math.abs(shortfallDelta)) + " higher.");
+    }
+    return bits.join(" ");
+  }
+
+  function setStrategyCard(prefix, benefit, summary, details) {
+    if ($(prefix + "-benefit")) $(prefix + "-benefit").textContent = benefit;
+    if ($(prefix)) $(prefix).textContent = summary;
+    if ($(prefix + "-details")) $(prefix + "-details").textContent = details;
+  }
+
+  function strategyCardText(prefix) {
+    var benefit = $(prefix + "-benefit");
+    var risk = benefit && benefit.parentElement ? benefit.parentElement.querySelector(".strategy-risk") : null;
+    return [benefit, $(prefix), risk, $(prefix + "-details")]
+      .map(function (el) {
+        return el ? el.textContent.trim() : "";
+      })
+      .filter(Boolean)
+      .join(" ");
+  }
+
   function renderStrategies(result) {
     var baseline = result.baseline;
     var strategies = result.strategies;
     var annuity = strategies.annuity;
     var share = Math.round(strategies.sampleAnnuityAllocation * 100);
+    var annuityMonthly = formatMoney(annuity.annuityMonthlyToday || 0);
 
-    $("strategy-annuity").textContent =
-      "More of your income becomes guaranteed for life. This illustration places " +
-      share +
-      "% of savings into a hypothetical lifetime income annuity. " +
+    setStrategyCard(
+      "strategy-annuity",
+      "Make more of your income guaranteed for life",
+      "This illustration places " +
+        share +
+        "% of savings into a hypothetical lifetime income annuity, about " +
+        annuityMonthly +
+        " a month in today’s dollars." +
+        (visibleTradeoff(baseline, annuity) ? " " + visibleTradeoff(baseline, annuity) : ""),
       strategyDifference(baseline, annuity) +
-      " Payments from pre-tax savings are illustrated as taxable. This is not a quote." +
-      (neitherHelps(baseline, annuity)
-        ? " For these numbers, this sample annuity illustration does not change the estimated Medicare surcharge or the shortfall."
-        : "");
+        " Payments from pre-tax savings are illustrated as taxable. The payout stays level and does not rise with inflation. Actual annuity income depends on the insurer, product, age, rates, and contract terms. This is not a quote." +
+        (neitherHelps(baseline, annuity)
+          ? " For these numbers, this sample annuity illustration does not change the estimated Medicare surcharge or the shortfall."
+          : "")
+    );
 
     var nq = strategies.nonqualified;
     if (nq.nonqualifiedPremium > 0) {
-      $("strategy-nq").textContent =
-        "Only the earnings part of each payment is generally taxable. This illustration places taxable savings into a non-qualified annuity. About " +
-        Math.round((1 - nq.nonqualifiedExclusionRatio) * 100) +
-        "% of the illustrated payment is that earnings part. " +
+      setStrategyCard(
+        "strategy-nq",
+        strategyBenefit(baseline, nq, "Only the earnings part of each payment is generally taxable"),
+        "This illustration places taxable savings into a non-qualified annuity. About " +
+          Math.round((1 - nq.nonqualifiedExclusionRatio) * 100) +
+          "% of the illustrated payment is the earnings part." +
+          (visibleTradeoff(baseline, nq) ? " " + visibleTradeoff(baseline, nq) : ""),
         strategyDifference(baseline, nq) +
-        " Tax rules and contract terms vary." +
-        (neitherHelps(baseline, nq)
-          ? " For these numbers, this illustration does not change the estimated Medicare surcharge or the shortfall."
-          : "");
+          " A non-qualified annuity is bought with after-tax money. Only the earnings portion of payments is generally taxable, using an exclusion ratio. Tax rules and contract terms vary." +
+          (neitherHelps(baseline, nq)
+            ? " For these numbers, this illustration does not change the estimated Medicare surcharge or the shortfall."
+            : "")
+      );
     } else {
-      $("strategy-nq").textContent =
-        "A non-qualified annuity is bought with after-tax money, and only the earnings portion of payments is generally taxable. " +
-        "These numbers have no taxable savings to place in that illustration, so it does not change the estimated result.";
+      setStrategyCard(
+        "strategy-nq",
+        "Only the earnings part of each payment is generally taxable",
+        "These numbers have no taxable savings to place in that illustration, so it does not change the estimated result.",
+        "A non-qualified annuity is bought with after-tax money, and only the earnings portion of payments is generally taxable."
+      );
     }
 
     var wholeLife = strategies.wholeLife;
     var fundingYears = result.input.retirementAge - result.input.currentAge;
     var wholeLifeShare = Math.round((result.input.wholeLifePretaxShare || 0) * 100);
     if ($("wholeLifePretaxShareOut")) $("wholeLifePretaxShareOut").textContent = wholeLifeShare + "%";
-    var wholeLifeLead =
-      "Move the slider to choose how much pre-tax savings is illustrated as moved into whole life before retirement. The illustration uses after-tax money, then policy loans for retirement income instead of extra pre-tax withdrawals. ";
+    var wholeLifeSummary = "Move the slider to choose how much pre-tax savings is illustrated as moved into whole life before retirement.";
     if (wholeLifeShare <= 0) {
-      wholeLifeLead =
-        "The slider is at 0%, so this illustration does not move pre-tax savings into whole life. ";
+      wholeLifeSummary = "The slider is at 0%, so this illustration does not move pre-tax savings into whole life.";
     } else if (fundingYears <= 0) {
-      wholeLifeLead =
-        "Retirement is already here, so this illustration uses existing cash value only. Policy loans are generally not counted as income while the policy stays in force and is not a modified endowment contract. ";
+      wholeLifeSummary = "Retirement is already here, so this illustration uses existing cash value only.";
     } else if (wholeLife.wholeLifeFunded <= 0 && result.input.cashValueSavings <= 0) {
-      wholeLifeLead =
-        "There is no cash value and no illustrated after-tax amount to fund a policy, so this strategy does not change the estimated result. ";
+      wholeLifeSummary = "There is no cash value and no illustrated after-tax amount to fund a policy, so this strategy does not change the estimated result.";
     } else {
-      wholeLifeLead +=
-        "At " + wholeLifeShare + "%, about " + formatMoney(wholeLife.wholeLifeFunded) +
-        " is illustrated as added to cash value, after an estimated funding tax of about " +
-        formatMoney(wholeLife.wholeLifeTaxTotal) +
-        ". Taxable savings are also illustrated as moved into the policy. ";
+      wholeLifeSummary =
+        "At " +
+        wholeLifeShare +
+        "%, about " +
+        formatMoney(wholeLife.wholeLifeFunded) +
+        " is illustrated as added to cash value. Retirement income then comes from policy loans before extra pre-tax withdrawals.";
     }
-    $("strategy-cv").textContent =
-      wholeLifeLead +
+    setStrategyCard(
+      "strategy-cv",
+      strategyBenefit(baseline, wholeLife, "Use policy loans for retirement income instead of extra pre-tax withdrawals"),
+      wholeLifeSummary,
       strategyDifference(baseline, wholeLife) +
-      (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
-        ? " The upfront tax and the money moved into the policy can mean less total income later."
-        : "") +
-      " Loans reduce cash value and the death benefit, and can become taxable if the policy lapses. This illustration assumes the policy stays in force and is not a modified endowment contract." +
-      (neitherHelps(baseline, wholeLife)
-        ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
-        : "");
+        " The illustration uses after-tax money. When the slider is above 0%, taxable savings are also illustrated as moved into the policy. " +
+        (wholeLife.wholeLifeTaxTotal > 0
+          ? "The estimated funding tax is about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
+          : "") +
+        (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
+          ? "The upfront tax and the money moved into the policy can mean less total income later. "
+          : "") +
+        "This illustration assumes the policy stays in force and is not a modified endowment contract. Policy loans are generally not counted as income only while those conditions hold. This is not a quote." +
+        (neitherHelps(baseline, wholeLife)
+          ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
+          : "")
+    );
     renderWholeLifeFacts(baseline, wholeLife);
 
     var roth = strategies.roth;
     if (!roth.conversionWindowOpen || roth.conversionTotal <= 0) {
-      $("strategy-roth").textContent =
-        "Roth conversions are illustrated only in the years before the Medicare lookback, which starts two years before Medicare. " +
-        (result.input.currentAge >= 63
+      setStrategyCard(
+        "strategy-roth",
+        "Roth conversions are illustrated only before the Medicare lookback",
+        result.input.currentAge >= 63
           ? "At the current age entered, that conversion window has already passed, so this illustration does not change the estimated Medicare surcharge or the shortfall."
-          : "These numbers do not leave room for an illustrated conversion before that window, so the estimated result does not change.") +
-        " Conversion taxes are not a recommendation, and a tax professional should review any conversion.";
+          : "These numbers do not leave room for an illustrated conversion before that window, so the estimated result does not change.",
+        "Roth conversions are illustrated only in the years before the Medicare lookback, which starts two years before Medicare. Conversion taxes are not a recommendation, and a tax professional should review any conversion."
+      );
     } else {
-      $("strategy-roth").textContent =
-        "This illustration spreads Roth conversions over the years before the Medicare lookback and keeps each conversion near the first IRMAA threshold. " +
-        "It assumes no wages in those years, so actual conversion room may be smaller. " +
+      setStrategyCard(
+        "strategy-roth",
+        strategyBenefit(baseline, roth, "Move some pre-tax savings to Roth before the Medicare lookback"),
         "About " +
-        formatMoney(roth.conversionTotal) +
-        " is converted, with an estimated conversion tax of about " +
-        formatMoney(roth.conversionTaxTotal) +
-        " at " +
-        Math.round(result.input.rules.conversionTaxRate * 100) +
-        "%. " +
+          formatMoney(roth.conversionTotal) +
+          " is illustrated as converted before the Medicare lookback, with an estimated conversion tax of about " +
+          formatMoney(roth.conversionTaxTotal) +
+          "." +
+          (visibleTradeoff(baseline, roth) ? " " + visibleTradeoff(baseline, roth) : ""),
         strategyDifference(baseline, roth) +
-        (roth.totalShortfallToday > baseline.totalShortfallToday + 0.5
-          ? " The upfront conversion tax can mean less total income later."
-          : " A conversion can raise tax in the conversion year.") +
-        (neitherHelps(baseline, roth)
-          ? " For these numbers, the conversion illustration does not lower the estimated Medicare surcharge or the shortfall."
-          : "");
+          " This illustration keeps each conversion near the first IRMAA threshold and assumes no wages in those years, so actual conversion room may be smaller. The estimated conversion tax uses " +
+          Math.round(result.input.rules.conversionTaxRate * 100) +
+          "%. " +
+          (roth.totalShortfallToday > baseline.totalShortfallToday + 0.5
+            ? "The upfront conversion tax can mean less total income later. "
+            : "A conversion can raise tax in the conversion year. ") +
+          "This is not a recommendation." +
+          (neitherHelps(baseline, roth)
+            ? " For these numbers, the conversion illustration does not lower the estimated Medicare surcharge or the shortfall."
+            : "")
+      );
     }
   }
 
@@ -696,15 +762,20 @@
     renderStrategies(result);
 
     var keepBits = [];
+    if (focus.irmaa.totalToday > 0.5) {
+      keepBits.push("about " + formatMoney(focus.irmaa.totalToday) + " in estimated extra Medicare premiums");
+    }
     if (focus.totalShortfallToday > 0.5) {
       keepBits.push("a shortfall of about " + formatMoney(focus.totalShortfallToday) + " after savings run out");
     }
-    if (focus.irmaa.totalToday > 0.5) {
-      keepBits.push("about " + formatMoney(focus.irmaa.totalToday) + " of estimated extra Medicare premiums");
+    if ($("keep-more-heading")) {
+      $("keep-more-heading").textContent = keepBits.length
+        ? "That's money that could be yours instead of Medicare's and the market's."
+        : "Let's see how much of this income you could keep.";
     }
     $("keep-more-copy").textContent = keepBits.length
-      ? "You could be looking at " + keepBits.join(" and ") + ". You may be able to keep more of this. The ideas below are illustrations, not recommendations."
-      : "You may be able to keep more of this. The ideas below are illustrations, not recommendations. A call can help you see whether any of them fit you.";
+      ? "You could be looking at " + keepBits.join(" and ") + ". Let's see how much you could keep. The ideas below are illustrations, not recommendations."
+      : "The ideas below are illustrations, not recommendations. A call can help you see whether any of them fit you.";
 
     var peak = focus.irmaa.peakYear;
     $("irmaa-yearly").textContent = peak ? formatMoney(peak.yearlyTotal) : formatMoney(0);
@@ -768,10 +839,10 @@
         irmaa: $("pain-irmaa").textContent,
       },
       {
-        annuity: $("strategy-annuity").textContent,
-        nonqualified: $("strategy-nq").textContent,
-        wholeLife: $("strategy-cv").textContent,
-        roth: $("strategy-roth").textContent,
+        annuity: strategyCardText("strategy-annuity"),
+        nonqualified: strategyCardText("strategy-nq"),
+        wholeLife: strategyCardText("strategy-cv"),
+        roth: strategyCardText("strategy-roth"),
       }
     );
   }
@@ -1036,6 +1107,9 @@
       update();
     });
   }
+  document.querySelectorAll(".strategy-details").forEach(function (details) {
+    details.addEventListener("toggle", scheduleHeight);
+  });
   $("payoutRatePct").addEventListener("input", function () {
     payoutTouched = true;
     update();
