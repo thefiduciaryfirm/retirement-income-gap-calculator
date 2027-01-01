@@ -8,8 +8,6 @@
  *   irmaa.year, irmaa tables, and the source note should be replaced when CMS
  *   publishes the next Medicare premium year.
  *
- * Placeholders to replace before sharing the calculator publicly:
- *   bookingUrl, and any color you want to match.
  * Leave phone and phoneTel empty to hide the call button.
  *
  * Lead capture:
@@ -31,9 +29,8 @@ window.CALC_CONFIG = {
   // Browser tab and link-preview title.
   pageTitle: "Retirement Income & Medicare IRMAA Calculator | The Fiduciary Firm",
 
-  // Paste the full booking or contact URL, including https://
-  // Example: "https://calendly.com/your-name/retirement-review"
-  bookingUrl: "https://YOUR-BOOKING-LINK.example",
+  // Calendly booking page. Book a call buttons open this in a new tab.
+  bookingUrl: "https://calendly.com/thefiduciaryfirm-info",
 
   // Leave both empty to hide the call button.
   // To show it later, set phone to the display number, for example "(555) 010-0148",

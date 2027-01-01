@@ -11,6 +11,7 @@
   var resizeTimer = null;
   var latestResult = null;
   var latestReportHtml = "";
+  var bookingContact = null;
 
   var moneyFields = [
     "pretaxSavings",
@@ -49,8 +50,31 @@
 
   function bookingHref() {
     var bookingUrl = (config.bookingUrl || "").trim();
-    if (bookingUrl && bookingUrl.indexOf("YOUR-BOOKING-LINK") === -1) return bookingUrl;
-    return "#contact";
+    if (!bookingUrl) return "#contact";
+    if (!bookingContact || bookingUrl.indexOf("http") !== 0) return bookingUrl;
+    try {
+      var url = new URL(bookingUrl);
+      if (bookingContact.name) url.searchParams.set("name", bookingContact.name);
+      if (bookingContact.email) url.searchParams.set("email", bookingContact.email);
+      return url.toString();
+    } catch (err) {
+      return bookingUrl;
+    }
+  }
+
+  function applyBookingLinks() {
+    var href = bookingHref();
+    var external = href.indexOf("http") === 0;
+    document.querySelectorAll(".js-book").forEach(function (book) {
+      book.href = href;
+      if (external) {
+        book.target = "_blank";
+        book.rel = "noopener noreferrer";
+      } else {
+        book.removeAttribute("target");
+        book.removeAttribute("rel");
+      }
+    });
   }
 
   function applyBrand() {
@@ -87,17 +111,7 @@
       config.ctaSupport ||
       "A conversation can help you review this illustration alongside your full income picture.";
 
-    var href = bookingHref();
-    var external = href.indexOf("http") === 0;
-    document.querySelectorAll(".js-book").forEach(function (book) {
-      book.href = href;
-      if (external) {
-        book.target = "_blank";
-        book.rel = "noopener noreferrer";
-      } else {
-        book.removeAttribute("target");
-      }
-    });
+    applyBookingLinks();
     $("cta-book").textContent = config.ctaButton || "Book a call";
     if ($("lead-book")) $("lead-book").textContent = config.ctaButton || "Book a call";
     if ($("lead-thanks-heading")) {
@@ -911,6 +925,11 @@
         return;
       }
       showLeadErrors([]);
+      bookingContact = {
+        name: checked.values.fullName,
+        email: checked.values.email,
+      };
+      applyBookingLinks();
 
       var honey = $("lead-honey").value;
       var snapshot = currentSnapshot();

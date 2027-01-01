@@ -23,7 +23,7 @@ Edit **`js/config.js`**. That one file holds:
 
 When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/config.js`.
 
-Replace the placeholder booking link before sharing the calculator publicly. The call button stays hidden while `phone` and `phoneTel` are empty.
+Book a call buttons open `bookingUrl` in a new tab. The call button stays hidden while `phone` and `phoneTel` are empty.
 
 Lead capture uses FormSubmit. `leadCapture.endpointUrl` is currently `https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com`. The page sends a JSON POST with `Accept: application/json`. After FormSubmit’s activation email is confirmed, replace the email address in that URL with the random alias FormSubmit provides, so the address is hidden from the page source. If `endpointUrl` is empty, the report download still works and the lead is not sent.
 
