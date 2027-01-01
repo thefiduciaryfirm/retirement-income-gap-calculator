@@ -43,6 +43,8 @@ After GitHub Pages is enabled for this repository, the calculator is served at:
 
 https://heatherallredphotography-ui.github.io/retirement-income-gap-calculator/
 
+The stylesheet and script links in `index.html` include a `?v=` value. Change that value on every release so browsers load the new CSS and JavaScript instead of a cached copy.
+
 In the repository, open **Settings → Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, **Branch** to `main`, and the folder to `/ (root)`, then save.
 
 ## Add it to Wix
