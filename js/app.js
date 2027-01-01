@@ -80,7 +80,7 @@
   function applyBrand() {
     var name = config.agentName || "Heather Allred";
     var brand = config.brandName || "The Fiduciary Firm";
-    document.title = config.pageTitle || "Retirement Income & Medicare IRMAA Calculator | " + brand;
+    document.title = config.pageTitle || "Will Your Retirement Savings Last? | " + brand;
 
     var homeUrl = (config.homeUrl || "").trim() || "https://www.thefiduciaryfirm.com";
     document.querySelectorAll(".js-home").forEach(function (link) {
