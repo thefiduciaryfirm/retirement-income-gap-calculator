@@ -13,7 +13,7 @@
     "By checking this box and sharing your phone number, you agree that The Fiduciary Firm and Heather Allred may contact you at that number by phone call or text, including calls or texts made with automated technology, about your results and insurance products. Consent is not a condition of purchase. Message and data rates may apply. You can opt out at any time.";
 
   var PRIVACY_NOTE =
-    "If you submit this form, your name, contact details, and the numbers and results on this page are sent through a third-party form service (FormSubmit) to The Fiduciary Firm. Heather may contact you about your results and insurance products. If you book a call, your name and email may be filled in on our scheduling page (Calendly).";
+    "If you submit this form, your name, contact details, and the numbers and results on this page are sent through a third-party form service (Web3Forms) to The Fiduciary Firm. Heather may contact you about your results and insurance products. If you book a call, your name and email may be filled in on our scheduling page (Calendly).";
 
   var FIRM_DISCLAIMER =
     "The Fiduciary Firm does not provide tax or legal advice. None of the information on this site should be considered tax or legal advice. You should consult your tax or legal advisers for information concerning your own specific tax/legal situation. The Fiduciary Firm sells insurance products, we do not offer investment advisory, securities, or comprehensive financial planning services.";
@@ -205,6 +205,9 @@
     var subjectPrefix = trim(leadCapture.subjectPrefix) || "New calculator lead";
 
     var payload = {
+      access_key: trim(leadCapture.accessKey),
+      subject: subjectPrefix + ": " + fullName,
+      from_name: trim(leadCapture.fromName) || "The Fiduciary Firm Calculator",
       name: fullName,
       firstName: trim(contact.firstName),
       lastName: trim(contact.lastName),
@@ -245,27 +248,10 @@
       strategyNonqualified: results.strategyNonqualified || "",
       strategyWholeLife: results.strategyWholeLife || "",
       strategyRoth: results.strategyRoth || "",
-      _subject: subjectPrefix + ": " + fullName,
-      _template: "table",
-      _honey: trim(opts.honey),
+      botcheck: Boolean(opts.botcheck || opts.honey),
     };
 
-    // FormSubmit turns reCAPTCHA on by default. This AJAX post has no
-    // captcha widget, so the flag is included when leadCapture.disableCaptcha is set.
-    if (leadCapture.disableCaptcha) payload._captcha = "false";
-    if (trim(opts.pageUrl)) payload._url = trim(opts.pageUrl);
-
     return payload;
-  }
-
-  function encodeLeadBody(payload) {
-    var params = [];
-    var src = payload || {};
-    Object.keys(src).forEach(function (key) {
-      var value = src[key];
-      params.push(encodeURIComponent(key) + "=" + encodeURIComponent(value == null ? "" : String(value)));
-    });
-    return params.join("&");
   }
 
   function buildLeadRequest(endpointUrl, payload) {
@@ -273,36 +259,27 @@
     if (!url) {
       return { skip: true, reason: "empty-endpoint" };
     }
-    // Form-encoded POST is a CORS "simple" request, so the browser does not
-    // send a preflight. FormSubmit's AJAX endpoint accepts this body and
-    // still returns JSON when Accept is application/json.
+    // Web3Forms expects JSON from JavaScript. Form-urlencoded can 301 and trip CORS.
     return {
       skip: false,
       url: url,
       method: "POST",
       headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: encodeLeadBody(payload || {}),
+      body: JSON.stringify(payload || {}),
     };
   }
 
   function interpretLeadResponse(httpOk, data) {
     var payload = data || {};
     var success = payload.success;
-    var message = trim(payload.message);
-    var activation = /activat/i.test(message);
-    if (activation) {
-      return { ok: true, activation: true, message: message };
-    }
+    var message = trim(payload.message) || trim(payload.body && payload.body.message);
     if (success === true || success === "true") {
-      return { ok: true, activation: false, message: message };
+      return { ok: true, message: message };
     }
-    if (!httpOk || success === false || success === "false" || message) {
-      return { ok: false, activation: false, message: message || "Lead endpoint failed" };
-    }
-    return { ok: Boolean(httpOk), activation: false, message: message };
+    return { ok: false, message: message || (httpOk ? "Lead endpoint failed" : "Lead endpoint failed") };
   }
 
   function row(label, value) {

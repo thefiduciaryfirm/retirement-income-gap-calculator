@@ -11,11 +11,8 @@
  * Leave phone and phoneTel empty to hide the call button.
  *
  * Lead capture:
- *   leadCapture.endpointUrl is the FormSubmit AJAX address below.
- *   After FormSubmit's activation email is confirmed, FormSubmit provides a
- *   random alias. Replace the email address in endpointUrl with that alias
- *   to hide thefiduciaryfirm@gmail.com from the page source.
- *   Example after activation: "https://formsubmit.co/ajax/your-random-alias"
+ *   leadCapture.endpointUrl is the Web3Forms submit address below.
+ *   leadCapture.accessKey is the public Web3Forms access key for this form.
  *   Leave endpointUrl empty to keep the report download and skip sending the lead.
  */
 window.CALC_CONFIG = {
@@ -46,15 +43,15 @@ window.CALC_CONFIG = {
 
   leadCapture: {
     enabled: true,
-    // FormSubmit AJAX endpoint. The page POSTs form-encoded fields with Accept: application/json.
-    // After the activation email is confirmed, swap the address for FormSubmit's random alias.
-    endpointUrl: "https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com",
+    // Web3Forms AJAX endpoint. The page POSTs JSON with Accept: application/json.
+    endpointUrl: "https://api.web3forms.com/submit",
+    // Public access key for the Retirement Calculator form. Safe to keep in client code.
+    accessKey: "884247b8-30f2-420d-9422-4d82af113d92",
+    fromName: "The Fiduciary Firm Calculator",
     recipientNotes:
-      "Leads are emailed to thefiduciaryfirm@gmail.com through FormSubmit. Confirm FormSubmit's activation email after the first real submission. Then replace the email in endpointUrl with the random alias FormSubmit provides.",
+      "Leads are emailed to thefiduciaryfirm@gmail.com through Web3Forms.",
     subjectPrefix: "New calculator lead",
-    // AJAX JSON posts have no reCAPTCHA widget, so captcha is turned off for this endpoint.
-    // Spam is filtered with the hidden _honey field.
-    disableCaptcha: true,
+    // Spam is filtered with the hidden botcheck field.
   },
 
   ctaHeadline: "Let's review your options together.",

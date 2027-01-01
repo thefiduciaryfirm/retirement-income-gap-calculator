@@ -1053,10 +1053,7 @@
       }).then(function (data) {
         var interpreted = lead.interpretLeadResponse
           ? lead.interpretLeadResponse(response.ok, data)
-          : { ok: response.ok, activation: false, message: "" };
-        if (interpreted.activation) {
-          console.warn("FormSubmit asked for form activation. The report is still available to the visitor.");
-        }
+          : { ok: response.ok && data && data.success === true, message: "" };
         if (!interpreted.ok) {
           throw new Error(interpreted.message || "Lead endpoint returned " + response.status);
         }
@@ -1094,22 +1091,22 @@
       };
       applyBookingLinks();
 
-      var honey = $("lead-honey").value;
+      var honeyField = $("lead-honey");
+      var botcheck = Boolean(honeyField && (honeyField.type === "checkbox" ? honeyField.checked : honeyField.value));
       var snapshot = currentSnapshot();
       var payload = lead.buildLeadPayload({
         contact: checked.values,
         inputs: snapshot.inputs,
         results: snapshot.results,
         leadCapture: config.leadCapture || {},
-        honey: honey,
+        botcheck: botcheck,
         phoneConsentText: (lead && lead.PHONE_CONSENT_TEXT) || ($("lead-consent-text") ? $("lead-consent-text").textContent : ""),
         phoneConsentAt: new Date().toISOString(),
-        pageUrl: window.location.href,
       });
       latestReportHtml = buildCurrentReport(checked.values);
       downloadReport(latestReportHtml);
 
-      if (honey) {
+      if (botcheck) {
         showLeadThanks();
         return;
       }

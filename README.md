@@ -2,7 +2,7 @@
 
 Standalone static calculator for Heather’s Wix site. Visitors open it as a full page, enter their own numbers, see an illustrated retirement income gap, and can book a call. The page can still sit in an iframe if needed.
 
-The calculator math runs in the browser. This site does not store the entries. If a visitor submits the report form, the name, contact details, and the numbers and results on the page are sent through FormSubmit to The Fiduciary Firm. If the visitor books a call, the name and email may be filled in on the Calendly scheduling page.
+The calculator math runs in the browser. This site does not store the entries. If a visitor submits the report form, the name, contact details, and the numbers and results on the page are sent through Web3Forms to The Fiduciary Firm. If the visitor books a call, the name and email may be filled in on the Calendly scheduling page.
 
 ## Configure Heather’s details
 
@@ -26,7 +26,7 @@ When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/
 
 Book a call buttons open `bookingUrl` in a new tab. The call button stays hidden while `phone` and `phoneTel` are empty.
 
-Lead capture uses FormSubmit. `leadCapture.endpointUrl` is currently `https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com`. The page sends a form-encoded POST with `Accept: application/json`. After FormSubmit’s activation email is confirmed, replace the email address in that URL with the random alias FormSubmit provides, so the address is hidden from the page source. If `endpointUrl` is empty, the report download still works and the lead is not sent. If FormSubmit asks for first-time activation, open `activate-formsubmit.html` on this site and submit that form once, then confirm the email FormSubmit sends to thefiduciaryfirm@gmail.com.
+Lead capture uses Web3Forms. `leadCapture.endpointUrl` is currently `https://api.web3forms.com/submit`, and `leadCapture.accessKey` is the public access key for the Retirement Calculator form. The page sends a JSON POST with `Accept: application/json`. If `endpointUrl` is empty, the report download still works and the lead is not sent.
 
 ## Run locally
 

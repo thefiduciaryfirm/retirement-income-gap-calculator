@@ -51,7 +51,7 @@ test("a shared phone number requires consent and a plausible number", function (
   assert.equal(good.values.phoneConsent, true);
 });
 
-test("payload includes contact details, inputs, key results, and FormSubmit fields", function () {
+test("payload includes contact details, inputs, key results, and Web3Forms fields", function () {
   var payload = lead.buildLeadPayload({
     contact: {
       firstName: "Ada",
@@ -98,12 +98,12 @@ test("payload includes contact details, inputs, key results, and FormSubmit fiel
     },
     leadCapture: {
       subjectPrefix: "New calculator lead",
-      disableCaptcha: true,
+      accessKey: "884247b8-30f2-420d-9422-4d82af113d92",
+      fromName: "The Fiduciary Firm Calculator",
     },
-    honey: "",
+    botcheck: false,
     phoneConsentText: lead.PHONE_CONSENT_TEXT,
     phoneConsentAt: "2027-01-01T01:41:00.000Z",
-    pageUrl: "https://thefiduciaryfirm.github.io/retirement-income-gap-calculator/",
   });
 
   assert.equal(payload.name, "Ada Lovelace");
@@ -114,11 +114,15 @@ test("payload includes contact details, inputs, key results, and FormSubmit fiel
   assert.equal(payload.pretaxSavings, "$1,400,000");
   assert.equal(payload.headlineIrmaa.includes("IRMAA") || payload.headlineIrmaa.includes("Medicare"), true);
   assert.equal(payload.strategyRoth, "Roth summary");
-  assert.equal(payload._subject, "New calculator lead: Ada Lovelace");
-  assert.equal(payload._template, "table");
-  assert.equal(payload._honey, "");
-  assert.equal(payload._captcha, "false");
-  assert.equal(payload._url, "https://thefiduciaryfirm.github.io/retirement-income-gap-calculator/");
+  assert.equal(payload.access_key, "884247b8-30f2-420d-9422-4d82af113d92");
+  assert.equal(payload.subject, "New calculator lead: Ada Lovelace");
+  assert.equal(payload.from_name, "The Fiduciary Firm Calculator");
+  assert.equal(payload.botcheck, false);
+  assert.equal(payload._subject, undefined);
+  assert.equal(payload._template, undefined);
+  assert.equal(payload._honey, undefined);
+  assert.equal(payload._captcha, undefined);
+  assert.equal(payload._url, undefined);
   assert.equal(payload.phoneConsentText, lead.PHONE_CONSENT_TEXT);
   assert.equal(payload.phoneConsentAt, "2027-01-01T01:41:00.000Z");
   assert.equal(payload.phoneConsentText.includes("automated technology"), true);
@@ -144,49 +148,43 @@ test("married filing separately is labeled with the lived-with-spouse answer", f
   assert.equal(apart.wholeLifePretaxShare, "30%");
 });
 
-test("FormSubmit request uses a form-encoded AJAX body and skips an empty endpoint", function () {
+test("Web3Forms request uses a JSON AJAX body and skips an empty endpoint", function () {
   var payload = {
+    access_key: "884247b8-30f2-420d-9422-4d82af113d92",
     email: "ada@example.com",
-    _subject: "New calculator lead: Ada Lovelace",
-    _captcha: "false",
-    _url: "https://thefiduciaryfirm.github.io/retirement-income-gap-calculator/",
+    subject: "New calculator lead: Ada Lovelace",
+    botcheck: false,
   };
-  var request = lead.buildLeadRequest(
-    "https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com",
-    payload
-  );
+  var request = lead.buildLeadRequest("https://api.web3forms.com/submit", payload);
   assert.equal(request.skip, false);
-  assert.equal(request.url, "https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com");
+  assert.equal(request.url, "https://api.web3forms.com/submit");
   assert.equal(request.method, "POST");
-  assert.equal(request.headers["Content-Type"], "application/x-www-form-urlencoded;charset=UTF-8");
+  assert.equal(request.headers["Content-Type"], "application/json");
   assert.equal(request.headers.Accept, "application/json");
-  assert.equal(request.body.includes("email=ada%40example.com"), true);
-  assert.equal(request.body.includes("_captcha=false"), true);
-  assert.equal(request.body.includes("_url="), true);
+  assert.equal(JSON.parse(request.body).email, "ada@example.com");
+  assert.equal(JSON.parse(request.body).access_key, "884247b8-30f2-420d-9422-4d82af113d92");
+  assert.equal(JSON.parse(request.body).botcheck, false);
 
   var skipped = lead.buildLeadRequest("", payload);
   assert.equal(skipped.skip, true);
   assert.equal(skipped.reason, "empty-endpoint");
 });
 
-test("FormSubmit activation replies are treated as a stored lead, and success false is a failure", function () {
-  var activation = lead.interpretLeadResponse(true, {
-    success: "false",
-    message: "This form needs Activation. We've sent you an email containing an 'Activate Form' link.",
-  });
-  assert.equal(activation.ok, true);
-  assert.equal(activation.activation, true);
-
-  var delivered = lead.interpretLeadResponse(true, { success: "true", message: "The form was submitted successfully." });
+test("Web3Forms replies succeed only when success is true", function () {
+  var delivered = lead.interpretLeadResponse(true, { success: true, message: "Email sent successfully!" });
   assert.equal(delivered.ok, true);
-  assert.equal(delivered.activation, false);
 
-  var refused = lead.interpretLeadResponse(true, {
-    success: "false",
-    message: "Make sure you open this page through a web server, FormSubmit will not work in pages browsed as HTML files.",
+  var nested = lead.interpretLeadResponse(true, {
+    success: true,
+    body: { message: "Email sent successfully!" },
   });
+  assert.equal(nested.ok, true);
+
+  var refused = lead.interpretLeadResponse(true, { success: false, message: "Invalid access key" });
   assert.equal(refused.ok, false);
-  assert.equal(refused.activation, false);
+
+  var missing = lead.interpretLeadResponse(true, {});
+  assert.equal(missing.ok, false);
 });
 
 test("report preview lists the visitor's gap, savings age, IRMAA, and strategy tradeoffs", function () {
