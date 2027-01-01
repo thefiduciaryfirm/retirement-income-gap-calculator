@@ -101,7 +101,7 @@
               </div>
             </div>
             <div class="field account-row">
-              <label for="cashValueSavings">Whole life or IUL cash value</label>
+              <label for="cashValueSavings">Life insurance cash value (whole life or IUL)</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
                 <input id="cashValueSavings" name="cashValueSavings" type="text" inputmode="decimal" autocomplete="off" />
@@ -187,7 +187,7 @@
               </div>
             </div>
             <div class="field">
-              <label for="pensionMonthly">Monthly pension or other guaranteed income</label>
+              <label for="pensionMonthly">Monthly pension or other fixed income</label>
               <div class="money">
                 <span aria-hidden="true">$</span>
                 <input id="pensionMonthly" name="pensionMonthly" type="text" inputmode="decimal" autocomplete="off" />
@@ -209,6 +209,7 @@
         <div class="panel-head">
           <h2 id="results-heading">What these numbers could mean for you</h2>
           <p id="results-lead">Estimated figures from the numbers above. They use “could” because actual results will differ.</p>
+          <p class="hypothetical-note">Hypothetical illustration, not a guarantee.</p>
         </div>
 
         <div class="pain-stack" id="pain-stack">
@@ -233,8 +234,8 @@
         <aside class="lead-capture" id="lead-capture" aria-labelledby="lead-heading">
           <div id="lead-form-panel">
             <p class="cta-kicker">Your report</p>
-            <h3 id="lead-heading">Don't lose these numbers.</h3>
-            <p class="lead-intro" id="lead-intro">Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and the strategies that could help you keep more of your money. Save it, share it with your spouse, or bring it to your free review with Heather.</p>
+            <h3 id="lead-heading">Keep these numbers.</h3>
+            <p class="lead-intro" id="lead-intro">Your personal report shows where your retirement income could fall short, what Medicare's IRMAA surcharge could cost you, and how each illustration compares with doing nothing, including the tradeoffs. Save it, share it with your spouse, or bring it to your no-obligation review with Heather.</p>
             <div class="lead-inside" id="lead-inside">
               <p class="lead-inside-label">Inside your report:</p>
               <ul id="lead-inside-list"></ul>
@@ -266,16 +267,17 @@
               </div>
               <label class="lead-consent" for="lead-consent">
                 <input id="lead-consent" name="phoneConsent" type="checkbox" />
-                <span id="lead-consent-text">By sharing your phone number, you agree that The Fiduciary Firm may call or text you about your results. Consent is not a condition of purchase.</span>
+                <span id="lead-consent-text">By checking this box and sharing your phone number, you agree that The Fiduciary Firm and Heather Allred may contact you at that number by phone call or text, including calls or texts made with automated technology, about your results and insurance products. Consent is not a condition of purchase. Message and data rates may apply. You can opt out at any time.</span>
               </label>
-              <p class="lead-privacy" id="lead-privacy">Your report is created in this browser. If you submit this form, your contact details and these results are sent to The Fiduciary Firm so Heather can follow up.</p>
+              <p class="lead-privacy" id="lead-privacy">If you submit this form, your name, contact details, and the numbers and results on this page are sent through a third-party form service (FormSubmit) to The Fiduciary Firm. Heather may contact you about your results and insurance products. If you book a call, your name and email may be filled in on our scheduling page (Calendly).</p>
+              <p class="lead-privacy"><a class="js-privacy-policy" href="#" hidden>See our Privacy Policy</a></p>
               <div class="form-errors" id="lead-errors" role="alert" hidden></div>
               <button class="btn btn-primary" id="lead-submit" type="submit">Send me my report</button>
             </form>
           </div>
           <div id="lead-thanks" hidden>
             <h3 id="lead-thanks-heading" tabindex="-1">Thanks! Your report is ready.</h3>
-            <p id="lead-thanks-copy">Heather Allred will follow up with you. Save the report, share it with your spouse, or bring it to your free review.</p>
+            <p id="lead-thanks-copy">Heather Allred will follow up with you. Save the report, share it with your spouse, or bring it to your no-obligation review.</p>
             <div class="lead-thanks-actions">
               <button class="btn btn-secondary lead-light-btn" id="lead-download" type="button">Download report</button>
               <button class="btn btn-secondary lead-light-btn" id="lead-print" type="button">Print report</button>
@@ -299,13 +301,14 @@
             <a class="btn btn-primary js-book" href="#contact">Book a call</a>
             <a class="btn btn-secondary js-phone" href="#contact" hidden>Call</a>
           </div>
-          <p class="trust-line">The Fiduciary Firm is an independent marketing organization working with many top carriers to find the right fit for you.</p>
+          <p class="trust-line">The Fiduciary Firm is independent and works with multiple insurance carriers, which lets us compare options to find a fit for your situation.</p>
         </aside>
 
         <div class="strategy-list" id="strategy-list">
           <article class="strategy">
             <h3>Lifetime income annuity</h3>
             <p class="strategy-benefit" id="strategy-annuity-benefit"></p>
+            <p class="strategy-risk">Money placed in an income annuity is generally no longer available as a lump sum. Surrender charges and fees may apply, depending on the contract.</p>
             <p id="strategy-annuity"></p>
             <p class="strategy-risk">Annuity guarantees are backed solely by the claims-paying ability of the issuing insurer. This is not a quote.</p>
             <details class="strategy-details">
@@ -335,10 +338,11 @@
                 <input id="wholeLifePretaxSharePct" name="wholeLifePretaxSharePct" type="range" min="0" max="40" step="1" value="15" />
                 <output id="wholeLifePretaxShareOut" for="wholeLifePretaxSharePct">15%</output>
               </div>
-              <p class="hint">The selected pre-tax amount is illustrated as withdrawn, taxed, and added to cash value. When the slider is above 0%, taxable savings are also illustrated as moved into the policy. At 0%, nothing is moved. Retirement income then comes from policy loans before extra pre-tax withdrawals. This is not a quote.</p>
+              <p class="hint">The selected pre-tax amount is illustrated as withdrawn, taxed, and paid toward the policy. Policy costs and charges mean not every dollar becomes cash value, and early-year charges are higher. Cash value grows at a sample crediting rate, not the investment return. When the slider is above 0%, taxable savings are also illustrated as moved into the policy. At 0%, nothing is moved. Policy loans used for spending then come before extra pre-tax withdrawals. This is not a quote.</p>
+              <p class="hint">Simplified illustration. Actual cash value depends on the policy's costs, charges, and dividends, which are not guaranteed. A policy requires underwriting and ongoing premiums, and early cash value may be limited.</p>
             </div>
             <div class="annuity-facts" id="cv-facts">
-              <p><span>Cash value illustrated</span> <strong id="cv-funded">$0</strong></p>
+              <p><span>Cash value credited after charges</span> <strong id="cv-funded">$0</strong></p>
               <p><span>Estimated upfront tax</span> <strong id="cv-tax">$0</strong></p>
               <p><span>Estimated IRMAA change</span> <strong id="cv-irmaa-change">—</strong></p>
               <p><span>Shortfall after savings run out</span> <strong id="cv-shortfall-change">—</strong></p>
@@ -396,26 +400,27 @@
 
         <div class="share-block">
           <div class="share-head">
-            <h3>Share of desired income that is guaranteed vs. at risk</h3>
-            <p>At retirement, before withdrawals. Guaranteed means Social Security, pension, and any illustrated annuity income.</p>
+            <h3>Share of desired income that is guaranteed or fixed vs. at risk</h3>
+            <p>At retirement, before withdrawals. Guaranteed or fixed income means Social Security, pension, and any illustrated annuity income. Social Security and pension income are treated as fixed for this illustration. They are not insurance guarantees.</p>
           </div>
           <div class="share-bar" role="img" id="share-bar" aria-label="Income share">
             <span class="share-guaranteed" id="share-guaranteed-bar"></span>
             <span class="share-risk" id="share-risk-bar"></span>
           </div>
           <div class="share-legend">
-            <p><span class="swatch guaranteed"></span> Guaranteed <strong id="share-guaranteed-label">0%</strong></p>
+            <p><span class="swatch guaranteed"></span> Guaranteed or fixed income <strong id="share-guaranteed-label">0%</strong></p>
             <p><span class="swatch risk"></span> At risk <strong id="share-risk-label">0%</strong></p>
           </div>
         </div>
 
         <div class="annuity-panel">
           <div class="panel-head tight">
-            <h3>Illustrative guaranteed lifetime income</h3>
+            <h3>Could make more of your income guaranteed for life</h3>
             <p>
               Move the slider to place part of retirement savings into a hypothetical lifetime income annuity.
               This shows how much monthly income could become guaranteed for life, and how long remaining savings could last. It is not a quote or an offer.
             </p>
+            <p class="hint">Money placed in an income annuity is generally no longer available as a lump sum. Surrender charges and fees may apply, depending on the contract. Annuity guarantees are backed solely by the claims-paying ability of the issuing insurer.</p>
           </div>
 
           <div class="slider-row">
@@ -464,7 +469,7 @@
 
         <aside class="cta" id="contact">
           <p class="cta-kicker">A next step</p>
-          <h3 id="cta-headline">Let's close your gap</h3>
+          <h3 id="cta-headline">Let's review your options together.</h3>
           <p id="cta-support"></p>
           <div class="cta-person">
             <p class="cta-person-name js-agent-talk">Talk with Heather Allred</p>
@@ -475,7 +480,7 @@
             <a class="btn btn-primary js-book" id="cta-book" href="#contact">Book a call</a>
             <a class="btn btn-secondary js-phone" id="cta-phone" href="#contact" hidden>Call</a>
           </div>
-          <p class="trust-line">The Fiduciary Firm is an independent marketing organization working with many top carriers to find the right fit for you.</p>
+          <p class="trust-line">The Fiduciary Firm is independent and works with multiple insurance carriers, which lets us compare options to find a fit for your situation.</p>
         </aside>
       </section>
 
@@ -486,11 +491,11 @@
             <li>Each savings account grows until retirement. Annual contributions are added to pre-tax savings.</li>
             <li>Desired income, Social Security, and pension amounts are entered in today’s dollars and increased with inflation.</li>
             <li>From the required-minimum-distribution age, a pre-tax withdrawal is illustrated using the IRS Uniform Lifetime Table. Birth year is estimated from current age and the illustration year.</li>
-            <li>The monthly income that is not guaranteed by Social Security, pension, or illustrated annuity income is withdrawn from savings. The baseline order is required distributions, then other pre-tax savings, taxable savings, cash value, and Roth savings. If savings run out, the illustration adds up the later shortfall.</li>
+            <li>The monthly income that is not covered by Social Security, pension, or illustrated annuity income is withdrawn from savings. Social Security and pension income are treated as fixed for this illustration. They are not insurance guarantees. The baseline order is required distributions, then other pre-tax savings, taxable savings, cash value, and Roth savings. If savings run out, the illustration adds up the later shortfall.</li>
             <li>Estimated MAGI includes a simplified taxable share of Social Security, pension income, pre-tax withdrawals, part of taxable-account withdrawals, and the taxable part of illustrated annuity payments. Cash-value amounts illustrated as policy loans are not added to MAGI.</li>
             <li>Medicare IRMAA uses estimated MAGI from two years earlier and the published brackets named on this page. Married filing separately uses the separate schedule when the beneficiary lived with a spouse at any time during the year, and the individual brackets otherwise. Future brackets are grown with the inflation entered. Surcharge amounts stay at the published year.</li>
             <li>Future IRMAA brackets are grown with the inflation rate entered. A high pre-tax balance can still reach an IRMAA tier when required distributions or withdrawals rise faster than those brackets.</li>
-            <li>Strategy cards compare an illustration with doing nothing. Roth conversions are limited to years before the Medicare lookback and include an estimated conversion tax. The whole life slider sets the share of pre-tax savings illustrated as moved into the policy before retirement. Whole life funding uses after-tax money, and later policy loans are not added to MAGI. A non-qualified annuity uses an exclusion ratio. These are illustrations, not recommendations.</li>
+            <li>Strategy cards compare an illustration with doing nothing. Roth conversions are limited to years before the Medicare lookback and include an estimated conversion tax. The whole life slider sets the share of pre-tax savings illustrated as moved into the policy before retirement. Whole life funding uses after-tax money. Illustrated policy costs and charges are higher in the early policy years, so not every premium dollar becomes cash value. Cash value grows at a separate sample crediting rate. Later policy loans used for spending are not added to MAGI. A non-qualified annuity uses an exclusion ratio. These are illustrations, not recommendations.</li>
             <li>The annuity slider uses an editable sample payout rate. Actual annuity income depends on the insurer, product, age, rates, and contract terms.</li>
           </ol>
           <p class="source-note" id="irmaa-source"></p>
@@ -525,13 +530,16 @@
           Loans are generally not treated as income only while those conditions hold.
         </p>
         <p>
-          Roth conversions can raise taxable income in the conversion year. This illustration does not model the tax paid on a conversion.
+          Roth conversions can raise taxable income in the conversion year. The estimated conversion tax shown uses a flat sample rate and is not a tax calculation.
         </p>
         <p>
           This is not tax, legal, or investment advice. Consult a tax professional, and a licensed insurance professional,
           before making a decision. Social Security estimates should be confirmed with the Social Security Administration.
         </p>
-        <p class="privacy-note">Calculator numbers stay in your browser. If you request the optional report, the contact details and illustration you submit are sent so Heather can follow up.</p>
+        <p>
+          The Fiduciary Firm does not provide tax or legal advice. None of the information on this site should be considered tax or legal advice. You should consult your tax or legal advisers for information concerning your own specific tax/legal situation. The Fiduciary Firm sells insurance products, we do not offer investment advisory, securities, or comprehensive financial planning services.
+        </p>
+        <p class="privacy-note">If you submit this form, your name, contact details, and the numbers and results on this page are sent through a third-party form service (FormSubmit) to The Fiduciary Firm. Heather may contact you about your results and insurance products. If you book a call, your name and email may be filled in on our scheduling page (Calendly). <a class="js-privacy-policy" href="#" hidden>See our Privacy Policy</a></p>
       </footer>
     </div>
 
