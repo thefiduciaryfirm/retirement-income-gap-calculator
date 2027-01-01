@@ -48,19 +48,20 @@ test("already retired: savings stay at the amount entered", function () {
 });
 
 test("savings run out and the shortfall matches a hand calculation", function () {
-  // Ages 62, 63, 64. Need 12,000 each year. Start with 20,000. No growth, no inflation.
-  // Age 62: withdraw 12,000, remain 8,000
-  // Age 63: withdraw 8,000, unmet 4,000, remain 0. Depletion age 63.
+  // Ages 62, 63, 64. Need 12,000 after tax each year. Start with 20,000 pre-tax.
+  // Default sample ordinary rate is 18%, so the gross withdrawal is 12,000 / 0.82.
+  // Age 62: withdraw 14,634.15, remain 5,365.85
+  // Age 63: after-tax amount available is 4,400, unmet 7,600, remain 0. Depletion age 63.
   // Age 64: unmet 12,000
-  // Total shortfall 16,000. Monthly gap after savings are gone: 1,000.
+  // Total shortfall 19,600. Monthly gap after savings are gone: 1,000.
   var result = calc.project(base());
   var plan = result.baseline;
   assert.equal(plan.lasts, false);
   assert.equal(plan.depletionAge, 63);
-  assert.equal(calc.roundMoney(plan.yearly[0].withdrawal), 12000);
-  assert.equal(calc.roundMoney(plan.yearly[1].unmet), 4000);
+  assert.equal(calc.roundMoney(plan.yearly[0].withdrawal), 14634.15);
+  assert.equal(calc.roundMoney(plan.yearly[1].unmet), 7600);
   assert.equal(calc.roundMoney(plan.yearly[2].unmet), 12000);
-  assert.equal(calc.roundMoney(plan.totalShortfallToday), 16000);
+  assert.equal(calc.roundMoney(plan.totalShortfallToday), 19600);
   assert.equal(calc.roundMoney(plan.monthlyGapToday), 1000);
   assert.equal(plan.guaranteedShare, 0);
   assert.equal(plan.atRiskShare, 1);
@@ -73,8 +74,8 @@ test("sufficient savings last through the plan-to age and the gap is zero", func
   assert.equal(plan.depletionAge, null);
   assert.equal(calc.roundMoney(plan.totalShortfallToday), 0);
   assert.equal(calc.roundMoney(plan.monthlyGapToday), 0);
-  // 3 years * 12,000 = 36,000 withdrawn; 64,000 remains, then 0% growth.
-  assert.equal(calc.roundMoney(plan.endingBalance), 64000);
+  // 3 years * (12,000 / 0.82) withdrawn from pre-tax savings; the rest remains at 0% growth.
+  assert.equal(calc.roundMoney(plan.endingBalance), 56097.56);
 });
 
 test("Social Security and pension reduce the amount drawn from savings", function () {
@@ -106,11 +107,11 @@ test("inflation raises later withdrawals and is removed when reporting today's d
   assert.equal(calc.roundMoney(result.baseline.yearly[0].desired), 1000);
   assert.equal(calc.roundMoney(result.baseline.yearly[1].desired), 1100);
   assert.equal(calc.roundMoney(result.baseline.yearly[2].desired), 1210);
-  assert.equal(calc.roundMoney(result.baseline.yearly[0].withdrawal), 1000);
-  assert.equal(calc.roundMoney(result.baseline.yearly[1].withdrawal), 1100);
-  assert.equal(calc.roundMoney(result.baseline.yearly[2].withdrawal), 1210);
+  assert.equal(calc.roundMoney(result.baseline.yearly[0].withdrawal), 1219.51);
+  assert.equal(calc.roundMoney(result.baseline.yearly[1].withdrawal), 1341.46);
+  assert.equal(calc.roundMoney(result.baseline.yearly[2].withdrawal), 1475.61);
   assert.equal(result.baseline.lasts, true);
-  assert.equal(calc.roundMoney(result.baseline.endingBalance), 6690);
+  assert.equal(calc.roundMoney(result.baseline.endingBalance), 5963.41);
 });
 
 test("an annuity illustration can shrink the monthly gap and the total shortfall", function () {
@@ -130,37 +131,38 @@ test("an annuity illustration can shrink the monthly gap and the total shortfall
       })
     )
   );
-  // 50% of 100,000 = 50,000 premium. Level payout 3,300/year.
-  // Remaining savings 50,000. Need from savings: 12,000 - 3,300 = 8,700.
+  // 50% of 100,000 = 50,000 premium. Level payout 3,300/year, all from pre-tax savings.
+  // Sample ordinary tax on that payout is 18%, so 2,706 remains for spending.
+  // Remaining savings 50,000. Need from savings: 12,000 - 2,706 = 9,294.
   assert.equal(calc.roundMoney(withAnnuity.scenario.annuityPremium), 50000);
   assert.equal(calc.roundMoney(withAnnuity.scenario.annuityAnnualIncome), 3300);
-  assert.equal(calc.roundMoney(withAnnuity.scenario.yearly[0].needFromSavings), 8700);
+  assert.equal(calc.roundMoney(withAnnuity.scenario.yearly[0].needFromSavings), 9294);
   assert.equal(without.baseline.lasts, false);
-  assert.equal(without.baseline.depletionAge, 70);
+  assert.equal(without.baseline.depletionAge, 68);
   assert.ok(withAnnuity.scenario.totalShortfallToday < without.baseline.totalShortfallToday);
   assert.ok(withAnnuity.scenario.monthlyGapToday < without.baseline.monthlyGapToday);
-  assert.equal(calc.roundMoney(withAnnuity.scenario.monthlyGapToday), 725);
+  assert.equal(calc.roundMoney(withAnnuity.scenario.monthlyGapToday), 774.5);
   assert.ok(withAnnuity.scenario.guaranteedShare > without.baseline.guaranteedShare);
 });
 
 test("a large enough annuity illustration can cover the income that savings alone cannot", function () {
-  // Need 12,000/year. Savings 100,000. Illustrative payout 12%.
-  // 100% annuity: income 12,000/year, shortfall 0, lasts.
+  // Need 12,000/year after tax. Savings 100,000. The pre-tax payout is taxed at 18%,
+  // so the illustrated payout rate is 12,000 / 0.82 / 100,000.
   var result = calc.project(
     base({
       currentSavings: 100000,
       planToAge: 80,
       annuityAllocation: 1,
-      payoutRate: 0.12,
+      payoutRate: 12000 / 0.82 / 100000,
     })
   );
   assert.equal(result.ok, true);
-  assert.equal(calc.roundMoney(result.scenario.annuityAnnualIncome), 12000);
+  assert.equal(calc.roundMoney(result.scenario.annuityAnnualIncome), 14634.15);
   assert.equal(result.scenario.lasts, true);
   assert.equal(calc.roundMoney(result.scenario.totalShortfallToday), 0);
   assert.equal(calc.roundMoney(result.scenario.monthlyGapToday), 0);
   assert.equal(result.baseline.lasts, false);
-  assert.equal(result.baseline.depletionAge, 70);
+  assert.equal(result.baseline.depletionAge, 68);
 });
 
 test("payout rates interpolate between configured ages", function () {
@@ -192,7 +194,7 @@ test("blank account balances count as zero and accounts add together", function 
   assert.equal(result.input.currentSavings, 20000);
   assert.equal(result.input.rothSavings, 0);
   assert.equal(result.baseline.depletionAge, 63);
-  assert.equal(calc.roundMoney(result.baseline.totalShortfallToday), 16000);
+  assert.equal(calc.roundMoney(result.baseline.totalShortfallToday), 19600);
 });
 
 test("2027 IRMAA tiers match the published single and joint brackets", function () {
@@ -619,4 +621,166 @@ test("PUA-heavy whole life cash value follows the published year-by-year premium
   assert.ok(rows[6].ratio >= 1);
   assert.ok(rows[0].ratio < rows[1].ratio);
   assert.ok(rows[4].ratio < 1);
+});
+
+test("pre-tax withdrawals are grossed up so after-tax spending meets the need", function () {
+  var result = calc.project(
+    base({
+      currentSavings: 100000,
+      planToAge: 63,
+      rules: { retirementIncomeTaxRate: 0.2, capitalGainsTaxRate: 0 },
+    })
+  );
+  var row = result.baseline.yearly[0];
+  // Need 12,000 after a 20% sample tax. Gross withdrawal 15,000. Tax paid 3,000.
+  assert.equal(calc.roundMoney(row.needFromSavings), 12000);
+  assert.equal(calc.roundMoney(row.withdrawal), 15000);
+  assert.equal(calc.roundMoney(row.unmet), 0);
+  assert.equal(calc.roundMoney(result.baseline.endingBalance), 70000);
+});
+
+test("estimated MAGI counts the gross pre-tax withdrawal once", function () {
+  var result = calc.project(
+    base({
+      currentSavings: 100000,
+      planToAge: 63,
+      ssMonthly: 0,
+      pensionMonthly: 0,
+      rules: { retirementIncomeTaxRate: 0.2, capitalGainsTaxRate: 0.15 },
+    })
+  );
+  var row = result.baseline.yearly[0];
+  assert.equal(calc.roundMoney(row.withdrawal), 15000);
+  assert.equal(calc.roundMoney(row.magi), 15000);
+  assert.notEqual(calc.roundMoney(row.magi), 18000);
+});
+
+test("taxable withdrawals tax only the gain share, and Roth withdrawals are not taxed", function () {
+  var taxable = calc.project(
+    base({
+      currentSavings: undefined,
+      pretaxSavings: 0,
+      rothSavings: 0,
+      taxableSavings: 100000,
+      cashValueSavings: 0,
+      planToAge: 63,
+      rules: {
+        retirementIncomeTaxRate: 0.18,
+        capitalGainsTaxRate: 0.2,
+        taxableGainShare: 0.5,
+      },
+    })
+  );
+  // Effective tax is 0.5 * 0.2 = 10%. Need 12,000. Gross withdrawal 13,333.33.
+  // MAGI counts only the gain share of the gross withdrawal.
+  assert.equal(calc.roundMoney(taxable.baseline.yearly[0].withdrawal), 13333.33);
+  assert.equal(calc.roundMoney(taxable.baseline.yearly[0].magi), 6666.67);
+  assert.equal(calc.roundMoney(taxable.baseline.yearly[0].unmet), 0);
+
+  var roth = calc.project(
+    base({
+      currentSavings: undefined,
+      pretaxSavings: 0,
+      rothSavings: 100000,
+      taxableSavings: 0,
+      cashValueSavings: 0,
+      planToAge: 63,
+      rules: { retirementIncomeTaxRate: 0.2, capitalGainsTaxRate: 0.15 },
+    })
+  );
+  assert.equal(calc.roundMoney(roth.baseline.yearly[0].withdrawal), 12000);
+  assert.equal(calc.roundMoney(roth.baseline.yearly[0].magi), 0);
+});
+
+test("an RMD is taxed, the after-tax excess is saved, and MAGI uses the gross distribution", function () {
+  var result = calc.project(
+    base({
+      currentAge: 75,
+      retirementAge: 75,
+      planToAge: 76,
+      currentSavings: 246000,
+      desiredMonthlyIncome: 0,
+      ssMonthly: 0,
+      postReturn: 0,
+      rules: { retirementIncomeTaxRate: 0.2 },
+    })
+  );
+  var row = result.baseline.yearly[0];
+  assert.equal(calc.roundMoney(row.rmd), 10000);
+  assert.equal(calc.roundMoney(row.magi), 10000);
+  assert.equal(calc.roundMoney(row.withdrawal), 0);
+  // After-tax excess 8,000 is moved to taxable savings. Pre-tax remainder 236,000.
+  assert.equal(calc.roundMoney(row.endBalance), 244000);
+});
+
+test("taxable annuity payments reduce spendable income and stay in MAGI once", function () {
+  var result = calc.project(
+    base({
+      currentSavings: 100000,
+      planToAge: 63,
+      annuityAllocation: 0.5,
+      payoutRate: 0.066,
+      rules: { retirementIncomeTaxRate: 0.2, capitalGainsTaxRate: 0 },
+    })
+  );
+  var row = result.scenario.yearly[0];
+  // Premium 50,000. Payout 3,300, all from pre-tax savings. Tax 660. Spendable 2,640.
+  assert.equal(calc.roundMoney(result.scenario.annuityAnnualIncome), 3300);
+  assert.equal(calc.roundMoney(row.needFromSavings), 9360);
+  assert.equal(calc.roundMoney(row.magi - row.withdrawal), 3300);
+});
+
+test("a non-qualified annuity taxes only the earnings portion for spending", function () {
+  var result = calc.project(
+    base({
+      currentSavings: undefined,
+      pretaxSavings: 0,
+      rothSavings: 0,
+      taxableSavings: 100000,
+      cashValueSavings: 0,
+      currentAge: 67,
+      retirementAge: 67,
+      planToAge: 86,
+      desiredMonthlyIncome: 1000,
+      ssMonthly: 0,
+      inflation: 0,
+      postReturn: 0,
+      payoutRate: 0.06,
+      rules: { retirementIncomeTaxRate: 0.2, capitalGainsTaxRate: 0 },
+    })
+  );
+  var plan = result.strategies.nonqualified;
+  var paymentYears = 86 - 67 + 1;
+  var ratio = calc.exclusionRatio(100000, 6000, paymentYears);
+  var taxable = 6000 * (1 - ratio);
+  var spendable = 6000 - taxable * 0.2;
+  assert.equal(calc.roundMoney(plan.nonqualifiedAnnualIncome), 6000);
+  assert.equal(calc.roundMoney(plan.yearly[0].needFromSavings), calc.roundMoney(Math.max(0, 12000 - spendable)));
+  assert.equal(calc.roundMoney(plan.yearly[0].magi), calc.roundMoney(taxable));
+});
+
+test("baseline and strategy paths use the same retirement withdrawal tax", function () {
+  var shared = {
+    currentAge: 60,
+    retirementAge: 67,
+    planToAge: 80,
+    currentSavings: undefined,
+    pretaxSavings: 800000,
+    rothSavings: 20000,
+    taxableSavings: 40000,
+    cashValueSavings: 0,
+    annualContribution: 0,
+    preReturn: 0.04,
+    postReturn: 0.03,
+    desiredMonthlyIncome: 7000,
+    ssMonthly: 2200,
+    inflation: 0.02,
+    payoutRate: 0.066,
+  };
+  var taxed = calc.project(base(Object.assign({}, shared, { rules: { retirementIncomeTaxRate: 0.18 } })));
+  var untaxed = calc.project(base(Object.assign({}, shared, { rules: { retirementIncomeTaxRate: 0, capitalGainsTaxRate: 0 } })));
+  assert.ok(taxed.baseline.yearly[0].withdrawal > untaxed.baseline.yearly[0].withdrawal);
+  assert.ok(taxed.strategies.roth.yearly[0].withdrawal > untaxed.strategies.roth.yearly[0].withdrawal);
+  assert.ok(taxed.strategies.wholeLife.yearly[0].withdrawal >= untaxed.strategies.wholeLife.yearly[0].withdrawal);
+  assert.ok(taxed.baseline.totalShortfallToday > untaxed.baseline.totalShortfallToday);
 });

@@ -6,15 +6,23 @@
  * 1. Each account grows until retirement. Contributions are added to pre-tax savings.
  * 2. Desired income, Social Security, and pension are inflated from today.
  * 3. In retirement, required minimum distributions come out of pre-tax savings
- *    first. Any RMD above the spending need is treated as moved to taxable savings
- *    and still counted in estimated MAGI.
- * 4. Remaining spending need is withdrawn in a disclosed order. Cash-value amounts
- *    are illustrated as policy loans used for spending and are not added to MAGI.
- *    Cash value grows at a separate crediting rate. Illustrated whole life funding
- *    uses a year-by-year premium reduction schedule, so not every premium dollar
- *    becomes cash value.
+ *    first. The distribution is taxed at a sample ordinary rate. The after-tax
+ *    amount can cover spending, and any after-tax excess is treated as moved to
+ *    taxable savings. The gross distribution is counted once in estimated MAGI.
+ * 4. Remaining spending need is withdrawn in a disclosed order and grossed up
+ *    when that withdrawal is taxed, so the after-tax amount can meet the need.
+ *    Pre-tax withdrawals use the sample ordinary rate. Taxable-account
+ *    withdrawals tax only a sample gain share, at a sample capital-gains rate.
+ *    Roth withdrawals and cash-value amounts illustrated as policy loans are not
+ *    taxed. Cash-value loans are not added to MAGI. Cash value grows at a
+ *    separate crediting rate. Illustrated whole life funding uses a year-by-year
+ *    premium reduction schedule, so not every premium dollar becomes cash value.
+ *    These sample rates are a simplification, not a tax calculation, and they
+ *    do not include state tax. Social Security and pension are left untaxed in
+ *    the spending step.
  * 5. IRMAA uses estimated MAGI from two years earlier and the published brackets
- *    supplied in the rules. Future brackets are grown with the inflation entered.
+ *    supplied in the rules. MAGI uses the gross withdrawal, not the withdrawal
+ *    plus the tax. Future brackets are grown with the inflation entered.
  * 6. An annuity illustration moves a chosen share of investable savings into a
  *    level lifetime payout. The payout rate is an illustration, not a quote.
  */
@@ -86,6 +94,12 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  function sampleTaxRate(value, fallback) {
+    var n = toNumber(value);
+    if (!Number.isFinite(n)) return fallback;
+    return clamp(n, 0, 0.99);
+  }
+
   function roundMoney(n) {
     return Math.round((n + Number.EPSILON) * 100) / 100;
   }
@@ -132,6 +146,8 @@
       irmaaLookbackYears: Number.isFinite(toNumber(src.irmaaLookbackYears)) ? toNumber(src.irmaaLookbackYears) : 2,
       ssTaxableShare: Number.isFinite(toNumber(src.ssTaxableShare)) ? toNumber(src.ssTaxableShare) : 0.85,
       taxableGainShare: Number.isFinite(toNumber(src.taxableGainShare)) ? toNumber(src.taxableGainShare) : 0.4,
+      retirementIncomeTaxRate: sampleTaxRate(src.retirementIncomeTaxRate, 0.18),
+      capitalGainsTaxRate: sampleTaxRate(src.capitalGainsTaxRate, 0.15),
       conversionTaxRate: Number.isFinite(toNumber(src.conversionTaxRate)) ? toNumber(src.conversionTaxRate) : 0.24,
       wholeLifeTaxRate: Number.isFinite(toNumber(src.wholeLifeTaxRate)) ? toNumber(src.wholeLifeTaxRate) : 0.24,
       wholeLifePretaxShare: Number.isFinite(toNumber(src.wholeLifePretaxShare)) ? toNumber(src.wholeLifePretaxShare) : 0.15,
@@ -530,17 +546,33 @@
     };
   }
 
-  function withdrawNeed(buckets, need, order) {
+  function withdrawalSpendFactor(key, rules) {
+    var src = rules || {};
+    if (key === "pretax") return 1 - sampleTaxRate(src.retirementIncomeTaxRate, 0.18);
+    if (key === "taxable") {
+      var gainShare = Number.isFinite(toNumber(src.taxableGainShare)) ? clamp(toNumber(src.taxableGainShare), 0, 1) : 0.4;
+      var gainsRate = sampleTaxRate(src.capitalGainsTaxRate, 0.15);
+      return 1 - clamp(gainShare * gainsRate, 0, 0.99);
+    }
+    return 1;
+  }
+
+  function withdrawNeed(buckets, need, order, rules) {
     var left = need;
     var taken = { pretax: 0, roth: 0, taxable: 0, cashValue: 0 };
+    var taxPaid = 0;
     var i;
     for (i = 0; i < order.length && left > 0.0001; i++) {
       var key = order[i];
-      var got = takeFrom(buckets, key, left);
+      var factor = withdrawalSpendFactor(key, rules);
+      var grossNeeded = factor > 0 ? left / factor : left;
+      var got = takeFrom(buckets, key, grossNeeded);
+      var net = got * factor;
       taken[key] += got;
-      left -= got;
+      taxPaid += got - net;
+      left -= net;
     }
-    return { taken: taken, unmet: Math.max(0, left) };
+    return { taken: taken, unmet: Math.max(0, left), taxPaid: taxPaid };
   }
 
   function runPath(input, startBuckets, options) {
@@ -625,8 +657,18 @@
       nqTaxable = nqAnnual * (1 - nqExclusion);
     }
 
+    var ordinaryRate = input.rules.retirementIncomeTaxRate;
+    var annuityTaxAnnual = annuityTaxable * ordinaryRate;
+    var nqTaxAnnual = nqTaxable * ordinaryRate;
+    var annuitySpendable = Math.max(0, annuityAnnual - annuityTaxAnnual);
+    var nqSpendable = Math.max(0, nqAnnual - nqTaxAnnual);
+
     for (age = input.retirementAge; age <= input.planToAge; age++) {
       var income = incomeAtAge(input, age, annuityAnnual + nqAnnual);
+      income.needFromSavings = Math.max(
+        0,
+        income.desired - income.socialSecurity - income.pension - annuitySpendable - nqSpendable
+      );
       var startBalance = bucketTotal(buckets);
       var rmd = 0;
       var rmdTaken = 0;
@@ -635,15 +677,17 @@
         rmdTaken = takeFrom(buckets, "pretax", rmd);
       }
 
+      var rmdNet = rmdTaken * (1 - ordinaryRate);
       var spendingLeft = income.needFromSavings;
-      var rmdUsedForSpending = Math.min(rmdTaken, spendingLeft);
+      var rmdUsedForSpending = Math.min(rmdNet, spendingLeft);
       spendingLeft -= rmdUsedForSpending;
-      var rmdExcess = rmdTaken - rmdUsedForSpending;
-      if (rmdExcess > 0) buckets.taxable += rmdExcess;
+      var rmdExcessNet = rmdNet - rmdUsedForSpending;
+      if (rmdExcessNet > 0) buckets.taxable += rmdExcessNet;
+      var rmdGrossForSpending = ordinaryRate < 1 ? rmdUsedForSpending / (1 - ordinaryRate) : 0;
 
-      var drawn = withdrawNeed(buckets, spendingLeft, order);
+      var drawn = withdrawNeed(buckets, spendingLeft, order, input.rules);
       var withdrawal =
-        rmdUsedForSpending +
+        rmdGrossForSpending +
         drawn.taken.pretax +
         drawn.taken.roth +
         drawn.taken.taxable +
@@ -707,7 +751,9 @@
     var retirementYears = input.retirementAge - input.currentAge;
     var desiredAtRetirement = inflate(input.desiredMonthlyIncome * 12, input.inflation, retirementYears);
     var guaranteedAtRetirement =
-      inflate((input.ssMonthly + input.pensionMonthly) * 12, input.inflation, retirementYears) + annuityAnnual + nqAnnual;
+      inflate((input.ssMonthly + input.pensionMonthly) * 12, input.inflation, retirementYears) +
+      annuitySpendable +
+      nqSpendable;
     var guaranteedShare = desiredAtRetirement > 0 ? clamp(guaranteedAtRetirement / desiredAtRetirement, 0, 1) : guaranteedAtRetirement > 0 ? 1 : 0;
     var lasts = depletionAge === null && totalShortfallToday <= 0.005;
     var monthlyGapToday = 0;
@@ -716,7 +762,10 @@
       var gapIncome = incomeAtAge(input, gapAge, annuityAnnual + nqAnnual);
       var monthlyGapNominal = Math.max(
         0,
-        gapIncome.desired / 12 - gapIncome.socialSecurity / 12 - gapIncome.pension / 12 - gapIncome.annuity / 12
+        gapIncome.desired / 12 -
+          gapIncome.socialSecurity / 12 -
+          gapIncome.pension / 12 -
+          (annuitySpendable + nqSpendable) / 12
       );
       monthlyGapToday = toToday(monthlyGapNominal, input.inflation, gapIncome.yearsFromNow);
     }
@@ -731,6 +780,10 @@
       annuityAnnualIncome: annuityAnnual,
       annuityMonthlyIncome: annuityAnnual / 12,
       annuityMonthlyToday: toToday(annuityAnnual / 12, input.inflation, retirementYears),
+      annuitySpendableMonthlyToday: toToday(annuitySpendable / 12, input.inflation, retirementYears),
+      annuityTaxAnnual: annuityTaxAnnual,
+      nonqualifiedSpendableAnnual: nqSpendable,
+      nonqualifiedTaxAnnual: nqTaxAnnual,
       annuityFromPretax: allocation.fromPretax,
       annuityFromTaxable: allocation.fromTaxable,
       annuityFromRoth: allocation.fromRoth,

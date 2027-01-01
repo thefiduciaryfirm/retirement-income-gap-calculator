@@ -30,6 +30,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  font-size: 16px;
   color: var(--ink);
   background:
     radial-gradient(1200px 400px at 10% -10%, rgba(231, 211, 161, 0.45), transparent 60%),
@@ -65,6 +66,9 @@ img {
   background: rgba(255, 252, 248, 0.96);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 8px 24px rgba(18, 42, 54, 0.06);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .site-header-inner {
@@ -79,6 +83,11 @@ img {
 
 .site-home {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   color: var(--navy);
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -97,6 +106,7 @@ img {
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  min-height: 44px;
   flex: 0 1 auto;
 }
 
@@ -111,7 +121,7 @@ img {
 .site-book {
   margin-left: auto;
   flex: 0 0 auto;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 16px;
   white-space: nowrap;
 }
@@ -119,7 +129,7 @@ img {
 .page {
   width: min(1080px, calc(100% - 24px));
   margin: 0 auto;
-  padding: 20px 0 36px;
+  padding: 20px env(safe-area-inset-right, 0px) calc(36px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
 }
 
 #calculator,
@@ -249,6 +259,7 @@ legend {
   background: #fff;
   color: var(--ink);
   font: inherit;
+  font-size: 16px;
   padding: 10px 12px;
 }
 
@@ -462,6 +473,41 @@ summary:focus {
   width: 100%;
   accent-color: var(--navy);
   min-height: 44px;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+}
+
+.slider-controls input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #d9cfc0;
+}
+
+.slider-controls input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -14px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(18, 42, 54, 0.28);
+}
+
+.slider-controls input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #d9cfc0;
+}
+
+.slider-controls input[type="range"]::-moz-range-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid #fff;
 }
 
 .slider-controls output {
@@ -677,6 +723,9 @@ td:first-child {
   cursor: pointer;
   font-weight: 700;
   color: var(--navy);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
 }
 
 .pain-stack {
@@ -789,14 +838,15 @@ td:first-child {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-height: 44px;
   font-size: 0.82rem;
   color: var(--muted);
 }
 
 .lead-consent input {
   margin-top: 4px;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
 }
 
@@ -891,6 +941,9 @@ td:first-child {
   color: var(--navy);
   font-weight: 700;
   font-size: 0.9rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
 }
 
 .strategy-details p {
@@ -909,6 +962,12 @@ td:first-child {
 .keep-more .trust-line {
   grid-column: 1 / -1;
   margin-top: 2px;
+}
+
+.strategy-note {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
 .strategy .btn {
@@ -1078,7 +1137,7 @@ td:first-child {
   }
 
   .site-book {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 12px;
     font-size: 0.92rem;
   }

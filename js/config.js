@@ -122,6 +122,17 @@ window.CALC_CONFIG = {
    */
   conversionTaxRate: 0.24,
   wholeLifeTaxRate: 0.24,
+  /**
+   * Sample rates used only to illustrate tax on retirement withdrawals.
+   * These are simplifications, not a tax calculation, and they do not include state tax.
+   * retirementIncomeTaxRate: 18% sample effective federal rate on pre-tax withdrawals,
+   * RMDs, and the taxable part of annuity payments. Withdrawals are grossed up so the
+   * after-tax amount can meet the spending need.
+   * capitalGainsTaxRate: 15% sample rate applied only to the gain share of taxable-account
+   * withdrawals. Roth withdrawals and whole life policy loans are not taxed here.
+   */
+  retirementIncomeTaxRate: 0.18,
+  capitalGainsTaxRate: 0.15,
   wholeLifePretaxShare: 0.15,
   wholeLifeCreditRate: 0.0425,
   wholeLifePremiumReductionByYear: [0.3, 0.15, 0.1, 0.1, 0.1, 0.05],
