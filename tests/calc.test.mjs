@@ -425,3 +425,127 @@ test("chart compares invested savings with and without the annuity allocation", 
   assert.equal(calc.roundMoney(atRetirement.withoutAnnuity), 10000);
   assert.equal(calc.roundMoney(atRetirement.withAnnuity), 5000);
 });
+
+test("2027 married-filing-separately IRMAA uses the steep lived-with-spouse schedule", function () {
+  var rules = calc.project(base()).input.rules;
+  assert.equal(calc.irmaaSchedule("marriedSeparate", true), "marriedSeparate");
+  assert.equal(calc.irmaaForMagi(112000, "marriedSeparate", rules, 1, true).tier, 0);
+
+  var steep = calc.irmaaForMagi(112000.01, "marriedSeparate", rules, 1, true);
+  assert.equal(steep.tier, 1);
+  assert.equal(calc.roundMoney(steep.monthlyPartB), 460.6);
+  assert.equal(calc.roundMoney(steep.monthlyPartD), 88.3);
+  assert.equal(calc.roundMoney(steep.yearlyTotal), calc.roundMoney((460.6 + 88.3) * 12));
+
+  var stillSteep = calc.irmaaForMagi(387999.99, "marriedSeparate", rules, 1, true);
+  assert.equal(stillSteep.tier, 1);
+
+  var top = calc.irmaaForMagi(388000, "marriedSeparate", rules, 1, true);
+  assert.equal(top.tier, 2);
+  assert.equal(calc.roundMoney(top.monthlyTotal), calc.roundMoney(502.4 + 96.4));
+});
+
+test("married filing separately uses individual IRMAA brackets when the spouses did not live together", function () {
+  var rules = calc.project(base()).input.rules;
+  assert.equal(calc.irmaaSchedule("marriedSeparate", false), "single");
+
+  var separateApart = calc.irmaaForMagi(120000, "marriedSeparate", rules, 1, false);
+  var single = calc.irmaaForMagi(120000, "single", rules, 1, false);
+  assert.equal(separateApart.tier, single.tier);
+  assert.equal(separateApart.monthlyTotal, single.monthlyTotal);
+  assert.equal(calc.roundMoney(separateApart.monthlyPartB), 83.7);
+
+  var separateTogether = calc.irmaaForMagi(120000, "marriedSeparate", rules, 1, true);
+  assert.ok(separateTogether.monthlyTotal > separateApart.monthlyTotal);
+});
+
+test("MFS projections, RMD MAGI, and Roth conversions use the lived-with-spouse switch", function () {
+  var shared = {
+    currentAge: 60,
+    retirementAge: 67,
+    planToAge: 95,
+    currentSavings: undefined,
+    pretaxSavings: 1400000,
+    rothSavings: 60000,
+    taxableSavings: 80000,
+    cashValueSavings: 25000,
+    annualContribution: 22000,
+    preReturn: 0.06,
+    postReturn: 0.045,
+    desiredMonthlyIncome: 10500,
+    ssMonthly: 2900,
+    inflation: 0.03,
+    payoutRate: 0.066,
+  };
+  var single = calc.project(base(Object.assign({}, shared, { filingStatus: "single" })));
+  var joint = calc.project(base(Object.assign({}, shared, { filingStatus: "marriedJoint" })));
+  var together = calc.project(
+    base(Object.assign({}, shared, { filingStatus: "marriedSeparate", livedWithSpouse: true }))
+  );
+  var apart = calc.project(
+    base(Object.assign({}, shared, { filingStatus: "marriedSeparate", livedWithSpouse: false }))
+  );
+
+  assert.equal(together.input.filingStatus, "marriedSeparate");
+  assert.equal(together.input.livedWithSpouse, true);
+  assert.ok(together.baseline.irmaa.totalToday > single.baseline.irmaa.totalToday);
+  assert.equal(calc.roundMoney(apart.baseline.irmaa.totalToday), calc.roundMoney(single.baseline.irmaa.totalToday));
+  assert.ok(joint.baseline.irmaa.totalToday <= single.baseline.irmaa.totalToday);
+
+  var rmdYear = together.baseline.yearly.find(function (row) { return row.age === 75; });
+  assert.ok(rmdYear.rmd > 0);
+  assert.ok(rmdYear.magi > 112000);
+  var charged = together.baseline.irmaa.years.find(function (row) { return row.tier >= 1; });
+  assert.ok(charged);
+  assert.ok(charged.magi > 112000);
+  assert.ok(charged.monthlyTotal >= 460.6 + 88.3 - 0.01);
+
+  assert.ok(together.strategies.roth.conversionTotal > 0);
+  assert.ok(together.strategies.roth.conversionTotal <= joint.strategies.roth.conversionTotal);
+  assert.equal(
+    calc.roundMoney(together.strategies.roth.conversionTotal),
+    calc.roundMoney(single.strategies.roth.conversionTotal)
+  );
+  assert.ok(together.strategies.annuity.irmaa.totalToday >= 0);
+  assert.ok(together.strategies.wholeLife.irmaa.totalToday >= 0);
+  assert.ok(together.strategies.nonqualified.irmaa.totalToday >= 0);
+});
+
+test("the whole life slider changes cash value, upfront tax, IRMAA, and the shortfall", function () {
+  var shared = {
+    currentAge: 60,
+    retirementAge: 67,
+    planToAge: 95,
+    currentSavings: undefined,
+    pretaxSavings: 1400000,
+    rothSavings: 60000,
+    taxableSavings: 80000,
+    cashValueSavings: 25000,
+    annualContribution: 22000,
+    preReturn: 0.06,
+    postReturn: 0.045,
+    desiredMonthlyIncome: 10500,
+    ssMonthly: 2900,
+    inflation: 0.03,
+    payoutRate: 0.066,
+  };
+  var none = calc.project(base(Object.assign({}, shared, { wholeLifePretaxShare: 0 })));
+  var modest = calc.project(base(Object.assign({}, shared, { wholeLifePretaxShare: 0.15 })));
+  var larger = calc.project(base(Object.assign({}, shared, { wholeLifePretaxShare: 0.3 })));
+
+  assert.equal(none.strategies.wholeLife.wholeLifeFunded, 0);
+  assert.equal(calc.roundMoney(none.strategies.wholeLife.irmaa.totalToday), calc.roundMoney(none.baseline.irmaa.totalToday));
+  assert.equal(
+    calc.roundMoney(none.strategies.wholeLife.totalShortfallToday),
+    calc.roundMoney(none.baseline.totalShortfallToday)
+  );
+  assert.ok(modest.strategies.wholeLife.wholeLifeFunded > 0);
+  assert.ok(modest.strategies.wholeLife.wholeLifeTaxTotal > 0);
+  assert.ok(larger.strategies.wholeLife.wholeLifeFunded > modest.strategies.wholeLife.wholeLifeFunded);
+  assert.ok(larger.strategies.wholeLife.wholeLifeTaxTotal > modest.strategies.wholeLife.wholeLifeTaxTotal);
+  assert.ok(modest.strategies.wholeLife.irmaa.totalToday < modest.baseline.irmaa.totalToday);
+  assert.notEqual(
+    calc.roundMoney(larger.strategies.wholeLife.totalShortfallToday),
+    calc.roundMoney(modest.strategies.wholeLife.totalShortfallToday)
+  );
+});

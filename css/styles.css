@@ -584,6 +584,14 @@ td:first-child {
   gap: 10px;
 }
 
+.mfs-followup {
+  margin-top: 12px;
+}
+
+.mfs-followup .choice-row {
+  margin-top: 8px;
+}
+
 .choice {
   display: flex;
   align-items: center;
@@ -802,6 +810,65 @@ td:first-child {
   width: 100%;
 }
 
+.strategy-wide .slider-row {
+  margin-top: 12px;
+}
+
+.strategy-wide .annuity-facts {
+  margin-top: 8px;
+}
+
+.strategy-wide .annuity-facts p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.irmaa-compare {
+  margin: 12px 0;
+}
+
+.irmaa-bar-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 11rem) 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.92rem;
+}
+
+.irmaa-track {
+  height: 14px;
+  border-radius: 999px;
+  background: #efe6d8;
+  overflow: hidden;
+}
+
+.irmaa-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+}
+
+.irmaa-fill.baseline {
+  background: var(--gap);
+}
+
+.irmaa-fill.strategy {
+  background: var(--good);
+}
+
+@media (max-width: 520px) {
+  .irmaa-bar-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .irmaa-bar-row .irmaa-track {
+    grid-column: 1 / -1;
+  }
+}
+
 .source-note {
   margin-top: 10px;
 }
@@ -846,6 +913,10 @@ td:first-child {
     grid-template-columns: 1fr 1fr;
   }
 
+  .filing-choices {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
   .keep-more {
     grid-template-columns: 1.4fr auto;
     align-items: center;
@@ -858,6 +929,10 @@ td:first-child {
 
   .brand-logo {
     width: 220px;
+  }
+
+  .strategy-wide {
+    grid-column: 1 / -1;
   }
 
   .grid.three {

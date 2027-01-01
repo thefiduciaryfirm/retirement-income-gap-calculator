@@ -83,8 +83,14 @@
     return Math.round(n * 1000) / 10 + "%";
   }
 
-  function filingLabel(status) {
-    return status === "marriedJoint" ? "Married filing jointly" : "Single";
+  function filingLabel(status, livedWithSpouse) {
+    if (status === "marriedJoint") return "Married filing jointly";
+    if (status === "marriedSeparate") {
+      return livedWithSpouse === false
+        ? "Married filing separately, did not live with spouse"
+        : "Married filing separately, lived with spouse";
+    }
+    return "Single";
   }
 
   function lastsLabel(plan, planToAge) {
@@ -116,7 +122,9 @@
         pensionMonthly: input.pensionMonthly,
         inflation: input.inflation,
         filingStatus: input.filingStatus,
+        livedWithSpouse: input.livedWithSpouse,
         annuityAllocation: input.annuityAllocation,
+        wholeLifePretaxShare: input.wholeLifePretaxShare,
         payoutRate: input.payoutRate,
       },
       results: {
@@ -159,7 +167,7 @@
       currentAge: inputs.currentAge,
       retirementAge: inputs.retirementAge,
       planToAge: inputs.planToAge,
-      filingStatus: filingLabel(inputs.filingStatus),
+      filingStatus: filingLabel(inputs.filingStatus, inputs.livedWithSpouse),
       pretaxSavings: money(inputs.pretaxSavings),
       rothSavings: money(inputs.rothSavings),
       taxableSavings: money(inputs.taxableSavings),
@@ -172,6 +180,7 @@
       socialSecurityMonthly: money(inputs.ssMonthly),
       pensionMonthly: money(inputs.pensionMonthly),
       annuityAllocation: pct(inputs.annuityAllocation),
+      wholeLifePretaxShare: pct(inputs.wholeLifePretaxShare),
       annuityPayoutRate: pct(inputs.payoutRate),
       headlineGap: results.headlineGap || "",
       headlineAge: results.headlineAge || "",
@@ -340,7 +349,7 @@
       row("Current age", inputs.currentAge) +
       row("Retirement age", inputs.retirementAge) +
       row("Plan-to age", inputs.planToAge) +
-      row("Filing status", filingLabel(inputs.filingStatus)) +
+      row("Filing status", filingLabel(inputs.filingStatus, inputs.livedWithSpouse)) +
       row("Pre-tax savings", money(inputs.pretaxSavings)) +
       row("Roth savings", money(inputs.rothSavings)) +
       row("Taxable savings", money(inputs.taxableSavings)) +
@@ -351,6 +360,7 @@
       row("Pension", money(inputs.pensionMonthly)) +
       row("Returns", pct(inputs.preReturn) + " before / " + pct(inputs.postReturn) + " after") +
       row("Inflation", pct(inputs.inflation)) +
+      row("Whole life share of pre-tax savings", pct(inputs.wholeLifePretaxShare)) +
       "</table></div><div>" +
       "<h2>Headline results</h2><table>" +
       row("Income from savings", results.headlineGap) +

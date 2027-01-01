@@ -105,10 +105,19 @@
 
         <fieldset>
           <legend>Tax filing status</legend>
-          <p class="hint">Used only to estimate Medicare IRMAA brackets. Married filing jointly uses the joint thresholds.</p>
-          <div class="choice-row">
+          <p class="hint">Used only to estimate Medicare IRMAA brackets. Married filing jointly uses the joint thresholds. Married filing separately can use a steeper schedule.</p>
+          <div class="choice-row filing-choices">
             <label class="choice"><input type="radio" name="filingStatus" value="single" checked /> Single</label>
             <label class="choice"><input type="radio" name="filingStatus" value="marriedJoint" /> Married filing jointly</label>
+            <label class="choice"><input type="radio" name="filingStatus" value="marriedSeparate" /> Married filing separately</label>
+          </div>
+          <div class="mfs-followup" id="mfs-lived" hidden>
+            <p class="hint" id="mfs-lived-label">Did you live with your spouse at any time during the year?</p>
+            <div class="choice-row" role="group" aria-labelledby="mfs-lived-label">
+              <label class="choice"><input type="radio" name="livedWithSpouse" value="yes" checked /> Yes</label>
+              <label class="choice"><input type="radio" name="livedWithSpouse" value="no" /> No</label>
+            </div>
+            <p class="hint">If yes, Medicare uses the married-filing-separately IRMAA schedule. If no, the individual brackets apply.</p>
           </div>
         </fieldset>
 
@@ -279,9 +288,36 @@
             <p id="strategy-nq"></p>
             <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
           </article>
-          <article class="strategy">
+          <article class="strategy strategy-wide">
             <h3>Whole life cash value</h3>
             <p id="strategy-cv"></p>
+            <div class="slider-row">
+              <label for="wholeLifePretaxSharePct">Share of pre-tax savings moved into whole life before retirement</label>
+              <div class="slider-controls">
+                <input id="wholeLifePretaxSharePct" name="wholeLifePretaxSharePct" type="range" min="0" max="40" step="1" value="15" />
+                <output id="wholeLifePretaxShareOut" for="wholeLifePretaxSharePct">15%</output>
+              </div>
+              <p class="hint">The selected pre-tax amount is illustrated as withdrawn, taxed, and added to cash value. When the slider is above 0%, taxable savings are also illustrated as moved into the policy. At 0%, nothing is moved. Retirement income then comes from policy loans before extra pre-tax withdrawals. This is not a quote.</p>
+            </div>
+            <div class="annuity-facts" id="cv-facts">
+              <p><span>Cash value illustrated</span> <strong id="cv-funded">$0</strong></p>
+              <p><span>Estimated upfront tax</span> <strong id="cv-tax">$0</strong></p>
+              <p><span>Estimated IRMAA change</span> <strong id="cv-irmaa-change">—</strong></p>
+              <p><span>Shortfall after savings run out</span> <strong id="cv-shortfall-change">—</strong></p>
+            </div>
+            <div class="irmaa-compare" id="cv-irmaa-visual">
+              <p class="lead-inside-label">Estimated Medicare surcharge over retirement</p>
+              <div class="irmaa-bar-row">
+                <span>Doing nothing</span>
+                <div class="irmaa-track"><span class="irmaa-fill baseline" id="cv-irmaa-base-bar"></span></div>
+                <strong id="cv-irmaa-base">$0</strong>
+              </div>
+              <div class="irmaa-bar-row">
+                <span>With this illustration</span>
+                <div class="irmaa-track"><span class="irmaa-fill strategy" id="cv-irmaa-strategy-bar"></span></div>
+                <strong id="cv-irmaa-strategy">$0</strong>
+              </div>
+            </div>
             <a class="btn btn-primary js-book" href="#contact">Book a call to see if this fits you</a>
           </article>
           <article class="strategy">
@@ -402,9 +438,9 @@
             <li>From the required-minimum-distribution age, a pre-tax withdrawal is illustrated using the IRS Uniform Lifetime Table. Birth year is estimated from current age and the illustration year.</li>
             <li>The monthly income that is not guaranteed by Social Security, pension, or illustrated annuity income is withdrawn from savings. The baseline order is required distributions, then other pre-tax savings, taxable savings, cash value, and Roth savings. If savings run out, the illustration adds up the later shortfall.</li>
             <li>Estimated MAGI includes a simplified taxable share of Social Security, pension income, pre-tax withdrawals, part of taxable-account withdrawals, and the taxable part of illustrated annuity payments. Cash-value amounts illustrated as policy loans are not added to MAGI.</li>
-            <li>Medicare IRMAA uses estimated MAGI from two years earlier and the published brackets named on this page. Future brackets are grown with the inflation entered. Surcharge amounts stay at the published year.</li>
+            <li>Medicare IRMAA uses estimated MAGI from two years earlier and the published brackets named on this page. Married filing separately uses the separate schedule when the beneficiary lived with a spouse at any time during the year, and the individual brackets otherwise. Future brackets are grown with the inflation entered. Surcharge amounts stay at the published year.</li>
             <li>Future IRMAA brackets are grown with the inflation rate entered. A high pre-tax balance can still reach an IRMAA tier when required distributions or withdrawals rise faster than those brackets.</li>
-            <li>Strategy cards compare an illustration with doing nothing. Roth conversions are limited to years before the Medicare lookback and include an estimated conversion tax. Whole life funding uses after-tax money, and later policy loans are not added to MAGI. A non-qualified annuity uses an exclusion ratio. These are illustrations, not recommendations.</li>
+            <li>Strategy cards compare an illustration with doing nothing. Roth conversions are limited to years before the Medicare lookback and include an estimated conversion tax. The whole life slider sets the share of pre-tax savings illustrated as moved into the policy before retirement. Whole life funding uses after-tax money, and later policy loans are not added to MAGI. A non-qualified annuity uses an exclusion ratio. These are illustrations, not recommendations.</li>
             <li>The annuity slider uses an editable sample payout rate. Actual annuity income depends on the insurer, product, age, rates, and contract terms.</li>
           </ol>
           <p class="source-note" id="irmaa-source"></p>

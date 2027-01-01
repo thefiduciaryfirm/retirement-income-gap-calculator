@@ -174,6 +174,16 @@
     return checked ? checked.value : "single";
   }
 
+  function livedWithSpouse() {
+    var checked = form.querySelector('input[name="livedWithSpouse"]:checked');
+    return !checked || checked.value !== "no";
+  }
+
+  function syncMfsFollowup() {
+    var box = $("mfs-lived");
+    if (box) box.hidden = filingStatus() !== "marriedSeparate";
+  }
+
   function fillDefaults() {
     var d = config.defaults || {};
     $("currentAge").value = d.currentAge;
@@ -192,8 +202,16 @@
     $("inflationPct").value = d.inflationPct;
     $("annuityAllocationPct").value = d.annuityAllocationPct;
     $("annuityAllocationOut").textContent = d.annuityAllocationPct + "%";
+    if ($("wholeLifePretaxSharePct")) {
+      var wholeLifePct = d.wholeLifePretaxSharePct != null ? d.wholeLifePretaxSharePct : Math.round((config.wholeLifePretaxShare || 0.15) * 100);
+      $("wholeLifePretaxSharePct").value = wholeLifePct;
+      $("wholeLifePretaxShareOut").textContent = wholeLifePct + "%";
+    }
     var filing = form.querySelector('input[name="filingStatus"][value="' + (d.filingStatus || "single") + '"]');
     if (filing) filing.checked = true;
+    var lived = form.querySelector('input[name="livedWithSpouse"][value="' + (d.livedWithSpouse === false ? "no" : "yes") + '"]');
+    if (lived) lived.checked = true;
+    syncMfsFollowup();
     syncPayoutFromAge();
   }
 
@@ -221,8 +239,10 @@
       pensionMonthly: readMoney("pensionMonthly"),
       inflation: Number($("inflationPct").value) / 100,
       annuityAllocation: Number($("annuityAllocationPct").value) / 100,
+      wholeLifePretaxShare: $("wholeLifePretaxSharePct") ? Number($("wholeLifePretaxSharePct").value) / 100 : config.wholeLifePretaxShare,
       payoutRate: Number($("payoutRatePct").value) / 100,
       filingStatus: filingStatus(),
+      livedWithSpouse: livedWithSpouse(),
       rules: {
         illustrationYear: config.illustrationYear,
         medicareAge: config.medicareAge,
@@ -459,7 +479,8 @@
       $("pain-irmaa-note").textContent =
         "IRMAA is a Medicare surcharge for higher incomes. This estimate is in today’s dollars. The highest illustrated year is about " +
         formatMoney(peak.yearlyTotal) +
-        " a year. The surcharge uses income from two years earlier.";
+        " a year. The surcharge uses income from two years earlier." +
+        mfsNote(result);
     } else {
       $("pain-irmaa-card").classList.add("is-covered");
       $("pain-irmaa").textContent =
@@ -467,8 +488,17 @@
       $("pain-irmaa-note").textContent =
         "IRMAA is a Medicare surcharge for higher incomes. This estimate uses the " +
         focus.irmaa.year +
-        " brackets and the income illustrated here. Actual premiums can differ.";
+        " brackets and the income illustrated here. Actual premiums can differ." +
+        mfsNote(result);
     }
+  }
+
+  function mfsNote(result) {
+    if (!result || result.input.filingStatus !== "marriedSeparate") return "";
+    if (result.input.livedWithSpouse) {
+      return " Filing separately after living with a spouse at any time during the year could trigger a higher Medicare surcharge at a much lower income. That is worth reviewing with Heather.";
+    }
+    return " Because you did not live with your spouse during the year, this illustration uses the individual Medicare IRMAA brackets.";
   }
 
   function signedMoney(delta) {
@@ -499,6 +529,38 @@
     return (
       Math.abs(baseline.irmaa.totalToday - strategy.irmaa.totalToday) < 0.5 &&
       Math.abs(baseline.totalShortfallToday - strategy.totalShortfallToday) < 0.5
+    );
+  }
+
+  function renderWholeLifeFacts(baseline, wholeLife) {
+    if (!$("cv-funded")) return;
+    $("cv-funded").textContent = formatMoney(wholeLife.wholeLifeFunded);
+    $("cv-tax").textContent = formatMoney(wholeLife.wholeLifeTaxTotal);
+    var irmaaDelta = baseline.irmaa.totalToday - wholeLife.irmaa.totalToday;
+    var shortfallDelta = baseline.totalShortfallToday - wholeLife.totalShortfallToday;
+    $("cv-irmaa-change").textContent =
+      Math.abs(irmaaDelta) < 0.5
+        ? "About the same"
+        : irmaaDelta > 0
+          ? "About " + formatMoney(irmaaDelta) + " lower"
+          : "About " + formatMoney(Math.abs(irmaaDelta)) + " higher";
+    $("cv-shortfall-change").textContent =
+      Math.abs(shortfallDelta) < 0.5
+        ? "About the same"
+        : shortfallDelta > 0
+          ? "About " + formatMoney(shortfallDelta) + " lower"
+          : "About " + formatMoney(Math.abs(shortfallDelta)) + " higher";
+
+    var baseIrmaa = Math.max(0, baseline.irmaa.totalToday);
+    var strategyIrmaa = Math.max(0, wholeLife.irmaa.totalToday);
+    var scale = Math.max(baseIrmaa, strategyIrmaa, 1);
+    $("cv-irmaa-base").textContent = formatMoney(baseIrmaa);
+    $("cv-irmaa-strategy").textContent = formatMoney(strategyIrmaa);
+    $("cv-irmaa-base-bar").style.width = Math.round((baseIrmaa / scale) * 100) + "%";
+    $("cv-irmaa-strategy-bar").style.width = Math.round((strategyIrmaa / scale) * 100) + "%";
+    $("cv-irmaa-visual").setAttribute(
+      "aria-label",
+      "Estimated Medicare surcharge " + formatMoney(baseIrmaa) + " with doing nothing, and " + formatMoney(strategyIrmaa) + " with this whole life illustration"
     );
   }
 
@@ -537,28 +599,37 @@
 
     var wholeLife = strategies.wholeLife;
     var fundingYears = result.input.retirementAge - result.input.currentAge;
+    var wholeLifeShare = Math.round((result.input.wholeLifePretaxShare || 0) * 100);
+    if ($("wholeLifePretaxShareOut")) $("wholeLifePretaxShareOut").textContent = wholeLifeShare + "%";
     var wholeLifeLead =
-      "This illustration funds whole life with after-tax money before retirement, then uses policy loans for retirement income instead of extra pre-tax withdrawals. ";
-    if (fundingYears <= 0) {
+      "Move the slider to choose how much pre-tax savings is illustrated as moved into whole life before retirement. The illustration uses after-tax money, then policy loans for retirement income instead of extra pre-tax withdrawals. ";
+    if (wholeLifeShare <= 0) {
+      wholeLifeLead =
+        "The slider is at 0%, so this illustration does not move pre-tax savings into whole life. ";
+    } else if (fundingYears <= 0) {
       wholeLifeLead =
         "Retirement is already here, so this illustration uses existing cash value only. Policy loans are generally not counted as income while the policy stays in force and is not a modified endowment contract. ";
     } else if (wholeLife.wholeLifeFunded <= 0 && result.input.cashValueSavings <= 0) {
       wholeLifeLead =
         "There is no cash value and no illustrated after-tax amount to fund a policy, so this strategy does not change the estimated result. ";
+    } else {
+      wholeLifeLead +=
+        "At " + wholeLifeShare + "%, about " + formatMoney(wholeLife.wholeLifeFunded) +
+        " is illustrated as added to cash value, after an estimated funding tax of about " +
+        formatMoney(wholeLife.wholeLifeTaxTotal) +
+        ". Taxable savings are also illustrated as moved into the policy. ";
     }
     $("strategy-cv").textContent =
       wholeLifeLead +
-      (wholeLife.wholeLifeFunded > 0
-        ? "About " + formatMoney(wholeLife.wholeLifeFunded) + " is illustrated as added to cash value, after an estimated funding tax of about " + formatMoney(wholeLife.wholeLifeTaxTotal) + ". "
-        : "") +
       strategyDifference(baseline, wholeLife) +
       (wholeLife.totalShortfallToday > baseline.totalShortfallToday + 0.5
         ? " The upfront tax and the money moved into the policy can mean less total income later."
         : "") +
-      " Loans reduce cash value and the death benefit, and can become taxable if the policy lapses." +
+      " Loans reduce cash value and the death benefit, and can become taxable if the policy lapses. This illustration assumes the policy stays in force and is not a modified endowment contract." +
       (neitherHelps(baseline, wholeLife)
         ? " For these numbers, the policy-loan illustration does not lower the estimated Medicare surcharge or the shortfall."
         : "");
+    renderWholeLifeFacts(baseline, wholeLife);
 
     var roth = strategies.roth;
     if (!roth.conversionWindowOpen || roth.conversionTotal <= 0) {
@@ -917,7 +988,10 @@
     update();
   });
 
-  form.addEventListener("change", update);
+  form.addEventListener("change", function () {
+    syncMfsFollowup();
+    update();
+  });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -928,6 +1002,12 @@
     $("annuityAllocationOut").textContent = event.target.value + "%";
     update();
   });
+  if ($("wholeLifePretaxSharePct")) {
+    $("wholeLifePretaxSharePct").addEventListener("input", function (event) {
+      $("wholeLifePretaxShareOut").textContent = event.target.value + "%";
+      update();
+    });
+  }
   $("payoutRatePct").addEventListener("input", function () {
     payoutTouched = true;
     update();

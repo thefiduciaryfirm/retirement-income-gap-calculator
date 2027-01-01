@@ -89,6 +89,7 @@ window.CALC_CONFIG = {
     inflationPct: 3,
     filingStatus: "single",
     annuityAllocationPct: 0,
+    wholeLifePretaxSharePct: 15,
   },
 
   /**
@@ -126,6 +127,10 @@ window.CALC_CONFIG = {
    * Thresholds are MAGI. partB and partD are the monthly IRMAA amounts only,
    * not the standard Part B premium or the Part D plan premium.
    * The top tier applies at or above magiAtOrAbove.
+   * marriedSeparate is the 2027 schedule for a beneficiary who is married,
+   * lived with a spouse at any time during the year, and filed separately.
+   * If married filing separately and the beneficiary did not live with a spouse
+   * at any time during the year, the single/individual schedule is used.
    */
   irmaa: {
     year: 2027,
@@ -145,6 +150,10 @@ window.CALC_CONFIG = {
       { magiOver: 354000, magiAtOrBelow: 424000, partB: 335.0, partD: 64.0 },
       { magiOver: 424000, magiBelow: 750000, partB: 460.6, partD: 88.3 },
       { magiAtOrAbove: 750000, partB: 502.4, partD: 96.4 },
+    ],
+    marriedSeparate: [
+      { magiOver: 112000, magiBelow: 388000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 388000, partB: 502.4, partD: 96.4 },
     ],
   },
 

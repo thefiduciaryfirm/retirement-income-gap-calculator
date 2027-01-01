@@ -61,6 +61,10 @@
       { magiOver: 424000, magiBelow: 750000, partB: 460.6, partD: 88.3 },
       { magiAtOrAbove: 750000, partB: 502.4, partD: 96.4 },
     ],
+    marriedSeparate: [
+      { magiOver: 112000, magiBelow: 388000, partB: 460.6, partD: 88.3 },
+      { magiAtOrAbove: 388000, partB: 502.4, partD: 96.4 },
+    ],
   };
 
   function toNumber(value) {
@@ -140,7 +144,9 @@
     var roth = accounts ? moneyOrZero(src.rothSavings) : 0;
     var taxable = accounts ? moneyOrZero(src.taxableSavings) : 0;
     var cashValue = accounts ? moneyOrZero(src.cashValueSavings) : 0;
-    var filing = src.filingStatus === "marriedJoint" ? "marriedJoint" : "single";
+    var filing =
+      src.filingStatus === "marriedJoint" || src.filingStatus === "marriedSeparate" ? src.filingStatus : "single";
+    var livedWithSpouse = src.livedWithSpouse !== false && src.livedWithSpouse !== "no";
     return {
       currentAge: toNumber(src.currentAge),
       retirementAge: toNumber(src.retirementAge),
@@ -160,6 +166,13 @@
       annuityAllocation: toNumber(src.annuityAllocation),
       payoutRate: toNumber(src.payoutRate),
       filingStatus: filing,
+      livedWithSpouse: livedWithSpouse,
+      wholeLifePretaxShare: (function () {
+        var rules = rulesFrom(src);
+        var share = toNumber(src.wholeLifePretaxShare);
+        if (!Number.isFinite(share)) share = rules.wholeLifePretaxShare;
+        return clamp(share, 0, 1);
+      })(),
       rules: rulesFrom(src),
     };
   }
@@ -360,8 +373,21 @@
     return qualifiedTaxable + nonqualifiedTaxable;
   }
 
+  function irmaaSchedule(filingStatus, livedWithSpouse) {
+    if (filingStatus === "marriedJoint") return "marriedJoint";
+    if (filingStatus === "marriedSeparate" && livedWithSpouse !== false) return "marriedSeparate";
+    return "single";
+  }
+
+  function irmaaTable(filingStatus, livedWithSpouse, rules) {
+    var schedule = irmaaSchedule(filingStatus, livedWithSpouse);
+    var table = rules && rules.irmaa ? rules.irmaa[schedule] : null;
+    if (table && table.length) return table;
+    return DEFAULT_IRMAA[schedule] || DEFAULT_IRMAA.single;
+  }
+
   function firstIrmaaThreshold(input) {
-    var table = input.filingStatus === "marriedJoint" ? input.rules.irmaa.marriedJoint : input.rules.irmaa.single;
+    var table = irmaaTable(input.filingStatus, input.livedWithSpouse, input.rules);
     if (!table || !table.length) return 0;
     return table[0].magiOver;
   }
@@ -417,8 +443,8 @@
     return { funded: funded, magiAdd: magiAdd, pretaxWithdrawn: gross, tax: tax };
   }
 
-  function irmaaForMagi(magi, filingStatus, rules, inflationFactor) {
-    var table = filingStatus === "marriedJoint" ? rules.irmaa.marriedJoint : rules.irmaa.single;
+  function irmaaForMagi(magi, filingStatus, rules, inflationFactor, livedWithSpouse) {
+    var table = irmaaTable(filingStatus, livedWithSpouse, rules);
     var factor = inflationFactor || 1;
     var tier = 0;
     var partB = 0;
@@ -488,7 +514,8 @@
     var wholeLifeTaxTotal = 0;
     var fundingYears = Math.max(0, input.retirementAge - input.currentAge);
     var annualTaxableFunding = fundWholeLife && fundingYears ? buckets.taxable / fundingYears : 0;
-    var annualPretaxFunding = fundWholeLife && fundingYears ? (buckets.pretax * input.rules.wholeLifePretaxShare) / fundingYears : 0;
+    var pretaxShare = Number.isFinite(input.wholeLifePretaxShare) ? input.wholeLifePretaxShare : input.rules.wholeLifePretaxShare;
+    var annualPretaxFunding = fundWholeLife && fundingYears ? (buckets.pretax * pretaxShare) / fundingYears : 0;
     var age;
 
     for (age = input.currentAge; age < input.retirementAge; age++) {
@@ -688,7 +715,7 @@
       var magiYear = input.rules.illustrationYear + (lookbackAge - input.currentAge);
       var premiumYear = magiYear + input.rules.irmaaLookbackYears;
       var inflationFactor = Math.pow(1 + input.inflation, Math.max(0, premiumYear - input.rules.irmaa.year));
-      var tier = irmaaForMagi(magi, input.filingStatus, input.rules, inflationFactor);
+      var tier = irmaaForMagi(magi, input.filingStatus, input.rules, inflationFactor, input.livedWithSpouse);
       var yearlyToday = toToday(tier.yearlyTotal, input.inflation, age - input.currentAge);
       totalNominal += tier.yearlyTotal;
       totalToday += yearlyToday;
@@ -792,8 +819,8 @@
     });
     var wholeLife = runPath(input, todayBuckets, {
       annuityAllocation: 0,
-      withdrawalOrder: ["cashValue", "taxable", "pretax", "roth"],
-      wholeLifeFunding: true,
+      withdrawalOrder: input.wholeLifePretaxShare > 0 ? ["cashValue", "taxable", "pretax", "roth"] : ["pretax", "taxable", "cashValue", "roth"],
+      wholeLifeFunding: input.wholeLifePretaxShare > 0,
     });
     var converted = runPath(input, todayBuckets, {
       annuityAllocation: 0,
@@ -852,6 +879,7 @@
     toToday: toToday,
     inflate: inflate,
     irmaaForMagi: irmaaForMagi,
+    irmaaSchedule: irmaaSchedule,
     rmdStartAge: rmdStartAge,
     uniformFactor: uniformFactor,
     exclusionRatio: exclusionRatio,

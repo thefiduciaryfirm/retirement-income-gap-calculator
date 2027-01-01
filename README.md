@@ -16,7 +16,7 @@ Edit **`js/config.js`**. That one file holds:
 - Brand colors
 - Starting values
 - Illustrative annuity payout rates by age
-- Medicare IRMAA year, brackets, and surcharge amounts
+- Medicare IRMAA year, brackets, and surcharge amounts, including the married-filing-separately schedule
 - IRS Uniform Lifetime Table factors used for required distributions
 - Sample strategy assumptions, including conversion tax rate and the share of pre-tax savings illustrated as whole life funding
 

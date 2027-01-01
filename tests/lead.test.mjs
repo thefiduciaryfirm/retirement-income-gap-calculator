@@ -117,6 +117,25 @@ test("payload includes contact details, inputs, key results, and FormSubmit fiel
   assert.equal(payload._captcha, "false");
 });
 
+test("married filing separately is labeled with the lived-with-spouse answer", function () {
+  var together = lead.buildLeadPayload({
+    contact: validContact,
+    inputs: { filingStatus: "marriedSeparate", livedWithSpouse: true, wholeLifePretaxShare: 0.15 },
+    results: {},
+    leadCapture: {},
+  });
+  var apart = lead.buildLeadPayload({
+    contact: validContact,
+    inputs: { filingStatus: "marriedSeparate", livedWithSpouse: false, wholeLifePretaxShare: 0.3 },
+    results: {},
+    leadCapture: {},
+  });
+  assert.equal(together.filingStatus, "Married filing separately, lived with spouse");
+  assert.equal(apart.filingStatus, "Married filing separately, did not live with spouse");
+  assert.equal(together.wholeLifePretaxShare, "15%");
+  assert.equal(apart.wholeLifePretaxShare, "30%");
+});
+
 test("FormSubmit request uses the AJAX JSON headers and skips an empty endpoint", function () {
   var payload = { email: "ada@example.com", _subject: "New calculator lead: Ada Lovelace" };
   var request = lead.buildLeadRequest(
