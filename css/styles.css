@@ -861,6 +861,49 @@ td:first-child {
   color: var(--muted);
 }
 
+.strategy .strategy-benefit {
+  margin: 0 0 8px;
+  color: var(--navy-deep);
+  font-weight: 750;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.strategy .strategy-risk {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.strategy-details {
+  margin: 0 0 12px;
+}
+
+.strategy-details summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.strategy-details p {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+}
+
+.keep-more .trust-line,
+.cta .trust-line {
+  margin: 12px 0 0;
+  color: #e7e0d4;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.keep-more .trust-line {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+
 .strategy .btn {
   width: 100%;
 }
