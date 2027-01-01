@@ -26,7 +26,7 @@ When CMS publishes a new Medicare premium year, update the `irmaa` block in `js/
 
 Book a call buttons open `bookingUrl` in a new tab. The call button stays hidden while `phone` and `phoneTel` are empty.
 
-Lead capture uses FormSubmit. `leadCapture.endpointUrl` is currently `https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com`. The page sends a JSON POST with `Accept: application/json`. After FormSubmit’s activation email is confirmed, replace the email address in that URL with the random alias FormSubmit provides, so the address is hidden from the page source. If `endpointUrl` is empty, the report download still works and the lead is not sent.
+Lead capture uses FormSubmit. `leadCapture.endpointUrl` is currently `https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com`. The page sends a form-encoded POST with `Accept: application/json`. After FormSubmit’s activation email is confirmed, replace the email address in that URL with the random alias FormSubmit provides, so the address is hidden from the page source. If `endpointUrl` is empty, the report download still works and the lead is not sent. If FormSubmit asks for first-time activation, open `activate-formsubmit.html` on this site and submit that form once, then confirm the email FormSubmit sends to thefiduciaryfirm@gmail.com.
 
 ## Run locally
 

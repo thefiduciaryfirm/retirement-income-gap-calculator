@@ -27,7 +27,7 @@ jobs:
       - name: Stage the static site
         run: |
           mkdir -p _site
-          cp -a index.html css js assets .nojekyll _site/
+          cp -a index.html activate-formsubmit.html css js assets .nojekyll _site/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

@@ -46,7 +46,7 @@ window.CALC_CONFIG = {
 
   leadCapture: {
     enabled: true,
-    // FormSubmit AJAX endpoint. The page POSTs JSON with Accept: application/json.
+    // FormSubmit AJAX endpoint. The page POSTs form-encoded fields with Accept: application/json.
     // After the activation email is confirmed, swap the address for FormSubmit's random alias.
     endpointUrl: "https://formsubmit.co/ajax/thefiduciaryfirm@gmail.com",
     recipientNotes:

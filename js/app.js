@@ -928,6 +928,11 @@
       agentName: config.agentName || "Heather Allred",
       agentTitle: config.agentTitle || "",
       logoDataUrl: logoDataUrl(),
+      homeUrl: config.homeUrl || "https://www.thefiduciaryfirm.com",
+      bookingUrl: config.bookingUrl || "https://calendly.com/thefiduciaryfirm-info",
+      ctaHeadline: config.ctaHeadline || "",
+      ctaSupport: config.ctaSupport || "",
+      preparedOn: new Date().toISOString(),
       contact: contact || {},
       inputs: snapshot.inputs,
       results: snapshot.results,
@@ -1043,9 +1048,19 @@
       headers: request.headers,
       body: request.body,
     }).then(function (response) {
-      if (!response.ok) throw new Error("Lead endpoint returned " + response.status);
       return response.json().catch(function () {
         return {};
+      }).then(function (data) {
+        var interpreted = lead.interpretLeadResponse
+          ? lead.interpretLeadResponse(response.ok, data)
+          : { ok: response.ok, activation: false, message: "" };
+        if (interpreted.activation) {
+          console.warn("FormSubmit asked for form activation. The report is still available to the visitor.");
+        }
+        if (!interpreted.ok) {
+          throw new Error(interpreted.message || "Lead endpoint returned " + response.status);
+        }
+        return data;
       });
     });
   }
@@ -1089,6 +1104,7 @@
         honey: honey,
         phoneConsentText: (lead && lead.PHONE_CONSENT_TEXT) || ($("lead-consent-text") ? $("lead-consent-text").textContent : ""),
         phoneConsentAt: new Date().toISOString(),
+        pageUrl: window.location.href,
       });
       latestReportHtml = buildCurrentReport(checked.values);
       downloadReport(latestReportHtml);
@@ -1104,7 +1120,7 @@
         })
         .catch(function () {
           showLeadThanks(
-            "Your report is ready to download or print. The follow-up request could not be sent just now. You can still book a call."
+            "Your report is ready to download or print. To make sure Heather sees your numbers, book a time below."
           );
         });
     });
